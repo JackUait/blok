@@ -246,10 +246,29 @@ describe('watchBlockNeighbors: plate marks', () => {
     const kids = [...children.children];
 
     expect(kids.map((el) => el.getAttribute('data-blok-plate-top'))).toEqual([null, '0', '1']);
-    expect(kids.map((el) => el.getAttribute('data-blok-plate-bottom'))).toEqual([null, '1', '0']);
+    expect(kids.map((el) => el.getAttribute('data-blok-plate-bottom'))).toEqual([null, '1', 'row']);
     // A flat child under a list item: no siblings, so both edges sit on the parent.
     expect(root.children[2].getAttribute('data-blok-plate-top')).toBe('0');
-    expect(root.children[2].getAttribute('data-blok-plate-bottom')).toBe('0');
+    expect(root.children[2].getAttribute('data-blok-plate-bottom')).toBe('row');
+  });
+
+  it('keeps the 0px bottom edge where the list item is not last, or its own child or the next item closes up to it', () => {
+    const toggle = holder('toggle', 't');
+    const children = document.createElement('div');
+
+    children.setAttribute('data-blok-nested-blocks', '');
+    children.append(holder('list', 'a'), holder('paragraph', 'q'), holder('toggle', 'last'));
+    toggle.append(children);
+    root.append(
+      toggle, holder('paragraph', 'p'),
+      holder('list', 'x'), holder('list', 'x1', 1), holder('paragraph', 'x1a', 2), holder('paragraph', 'p2'),
+      holder('list', 'y'), holder('list', 'y1', 1), holder('list', 'z')
+    );
+    stop = watchBlockNeighbors(root);
+
+    const bottom = (id: string): string | null | undefined => root.querySelector(`[data-blok-id="${id}"]`)?.getAttribute('data-blok-plate-bottom');
+
+    expect(['a', 'last', 'x1', 'y1'].map(bottom)).toEqual(['0', '0', '0', '0']);
   });
 
   it('marks a holder with the mark of the holder right below it', () => {

@@ -134,4 +134,43 @@ test.describe('column drop motion follows Notion', () => {
 
     expect(Math.max(...heights), 'peak row height during the interpolation').toBeLessThanOrEqual(settled + 4);
   });
+
+  test('every column stays on one line while a new one joins the row', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'sub', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'row', type: 'column_list', data: {}, content: ['left', 'right'] },
+        { id: 'left', type: 'column', parent: 'row', data: {}, content: ['one'] },
+        { id: 'one', type: 'paragraph', parent: 'left', data: { text: 'One' } },
+        { id: 'right', type: 'column', parent: 'row', data: {}, content: ['two'] },
+        { id: 'two', type: 'paragraph', parent: 'right', data: { text: 'Two' } },
+        { id: 'below', type: 'paragraph', data: { text: 'Below' } },
+      ] as OutputData['blocks'],
+    });
+
+    const handle = await grabLeafHandle(page, 'sub');
+
+    await sideDrop(page, handle, 'two');
+    await expect(page.locator('[data-blok-component="column"]')).toHaveCount(3);
+
+    const lines = await page.evaluate(
+      () => new Promise<number[]>(resolve => {
+        const samples: number[] = [];
+        const columns = [...document.querySelectorAll('[data-blok-component="column"]')];
+        const start = performance.now();
+        const sample = (): void => {
+          samples.push(new Set(columns.map(column => Math.round(column.getBoundingClientRect().top))).size);
+          if (performance.now() - start < 500) {
+            requestAnimationFrame(sample);
+          } else {
+            resolve(samples);
+          }
+        };
+
+        requestAnimationFrame(sample);
+      })
+    );
+
+    expect(Math.max(...lines)).toBe(1);
+  });
 });

@@ -131,6 +131,16 @@ describe('ColumnDropAnimation', () => {
       expect(row.hasAttribute(COLUMN_DROP_ANIMATING_ATTR)).toBe(false);
     });
 
+    it('keeps the overflowing row on one line only while it runs', () => {
+      const { a, b, added, row } = threeColumns();
+
+      run(a, b, added);
+      expect(row.style.flexWrap).toBe('nowrap');
+
+      a.dispatchEvent(new Event('transitionend'));
+      expect(row.style.flexWrap).toBe('');
+    });
+
     it('ignores transitionend bubbling from a holder child', () => {
       const { a, b, added } = threeColumns();
       const child = document.createElement('div');

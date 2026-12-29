@@ -2,11 +2,9 @@ import { createBlok, ensureBlokBundleBuilt} from './_helpers';
 import { expect, gotoTestPage, test } from '../../helpers/shared-page';
 
 /**
- * Notion inserts a fixed `min(32px, 4vw)` spacer between every two adjacent
- * columns — 32px on wide viewports, shrinking to 4vw on narrower ones. The gap
- * is constant per boundary regardless of column count (a 3-column layout just
- * has two 32px gaps, a 4-column has three). Blok forms that gap with the
- * resize separator between columns, so the separator's width is the gutter.
+ * Notion puts a fixed min(46px, 4vw) spacer between two column boxes, the same
+ * for every column count. A box is the content box plus 6px on each side, so
+ * two contents sit 12px further apart. The resize separator fills that gap.
  */
 test.describe('column gutter matches Notion spacing', () => {
   test.beforeAll(() => {
@@ -34,16 +32,33 @@ test.describe('column gutter matches Notion spacing', () => {
     });
   };
 
-  test('gutter is 46px on wide viewports, as measured in Notion (two columns)', async ({ page }) => {
+  test('column boxes sit 46px apart on wide viewports, as measured in Notion (two columns)', async ({ page }) => {
     await page.setViewportSize({ width: 1400, height: 800 });
     await seedColumns(page, 2);
 
     const box = await page.getByTestId('column-resizer').first().boundingBox();
 
-    expect(box?.width).toBeCloseTo(46, 0);
+    expect(box?.width).toBeCloseTo(58, 0);
   });
 
-  test('every gutter is 46px regardless of column count (four columns)', async ({ page }) => {
+  test('text in every column starts 8px into its box, as in Notion (two, three and five columns)', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 800 });
+    // Notion's second column box starts this far from the first one, on its 720px row.
+    for (const [count, pitch] of [[2, 383], [3, 255.33], [5, 153.2]] as const) {
+      await seedColumns(page, count);
+
+      const starts = await page.locator('[data-blok-column] [data-blok-element-content]').evaluateAll(
+        els => els.map(el => el.getBoundingClientRect().left)
+      );
+
+      expect(starts).toHaveLength(count);
+      starts.forEach((start, index) => {
+        expect(Math.abs(start - starts[0] - index * pitch)).toBeLessThan(0.1);
+      });
+    }
+  });
+
+  test('every gap is the same regardless of column count (four columns)', async ({ page }) => {
     await page.setViewportSize({ width: 1400, height: 800 });
     await seedColumns(page, 4);
 
@@ -55,19 +70,19 @@ test.describe('column gutter matches Notion spacing', () => {
     );
 
     for (const width of widths) {
-      expect(width).toBeCloseTo(46, 0);
+      expect(width).toBeCloseTo(58, 0);
     }
   });
 
   test('gutter tracks 4vw on narrow (non-stacked) viewports', async ({ page }) => {
     // 700px is above the 651px stacking breakpoint, so columns stay side by
-    // side and the gutter follows 4vw (≈28px) rather than the 32px cap.
+    // side and the box gap follows 4vw (28px), plus 6px on each side.
     await page.setViewportSize({ width: 700, height: 800 });
     await seedColumns(page, 2);
 
     const box = await page.getByTestId('column-resizer').first().boundingBox();
 
-    expect(box?.width).toBeGreaterThan(26);
-    expect(box?.width).toBeLessThan(30);
+    expect(box?.width).toBeGreaterThan(38);
+    expect(box?.width).toBeLessThan(42);
   });
 });

@@ -23,6 +23,16 @@ const walkAncestors = (block: Block, getById: Lookup, counts: (parent: Block, ch
 };
 
 /**
+ * How far in a holder's own box already ends, in px. Read from the drawn margin:
+ * a quote's child carries a depth whose step is 0, so the depth alone lies.
+ */
+export const drawnEndInset = (holder: HTMLElement): number => {
+  const style = getComputedStyle(holder);
+
+  return parseFloat(style.direction === 'rtl' ? style.marginLeft : style.marginRight) || 0;
+};
+
+/**
  * Non-layout ancestors whose holder wraps the block's holder (toggle, callout, quote).
  * Columns and tabs are layout, not a level.
  */

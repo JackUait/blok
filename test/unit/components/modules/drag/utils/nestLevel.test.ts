@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Block } from '../../../../../../src/components/block';
-import { ancestorLevel, boxLevel, containerLevel, NEST_END_STEP } from '../../../../../../src/components/modules/drag/utils/nestLevel';
+import { ancestorLevel, boxLevel, containerLevel, drawnEndInset, NEST_END_STEP } from '../../../../../../src/components/modules/drag/utils/nestLevel';
 
 interface Stub { id: string; parentId: string | null; holder: HTMLElement; tool: { isLayout: boolean } }
 
@@ -17,6 +17,22 @@ const lookup = (stubs: Stub[]) => (id: string): Block | undefined => stubs.find(
 describe('nest levels (Notion steps a nested block box in 6px on the right per level)', () => {
   it('steps 6px per level', () => {
     expect(NEST_END_STEP).toBe(6);
+  });
+
+  it('reads how far in a holder\'s own box ends from its margin, not from its depth', () => {
+    const holder = document.createElement('div');
+
+    document.body.appendChild(holder);
+    holder.style.setProperty('--_blok-block-depth', '1');
+    expect(drawnEndInset(holder)).toBe(0);
+
+    holder.style.marginRight = '12px';
+    expect(drawnEndInset(holder)).toBe(12);
+
+    holder.style.direction = 'rtl';
+    holder.style.marginLeft = '6px';
+    expect(drawnEndInset(holder)).toBe(6);
+    holder.remove();
   });
 
   it('counts the containers whose holder wraps the block, not layout pieces', () => {

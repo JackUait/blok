@@ -35,7 +35,7 @@ export const QUOTE_BASE_CLASSES: readonly string[] = [
  * back the 2px a line keeps inside its holder, so their text starts on the
  * quote's text edge.
  */
-export const QUOTE_CHILDREN_CLASSES: readonly string[] = ['ms-[-2px]'];
+export const QUOTE_CHILDREN_CLASSES: readonly string[] = ['ms-[-2px]', 'pe-[7.6px]'];
 
 /**
  * Type scale of a default-size quote — a host font-size hook

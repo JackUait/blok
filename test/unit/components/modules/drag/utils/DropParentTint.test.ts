@@ -34,7 +34,7 @@ describe('DropParentTint', () => {
     const tint = new DropParentTint();
     const holder = makeHolder();
 
-    tint.show(holder, 1, 0, 0, { top: 2, bottom: 8 });
+    tint.show(holder, 0, 0, { top: 2, bottom: 8 });
 
     expect(holder.style.getPropertyValue('--drop-parent-top')).toBe('2px');
     expect(holder.style.getPropertyValue('--drop-parent-bottom')).toBe('8px');

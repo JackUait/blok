@@ -75,7 +75,8 @@ export class DragCursor {
     }
   }
 
-  private mark(part: Element): void {
+  /** Also public for the page title: it may live outside the wrapper. */
+  public mark(part: Element): void {
     if (this.marked.has(part)) {
       return;
     }

@@ -43,6 +43,12 @@ const DEPTH_MULTIPLIER_PROPERTY = '--_blok-block-depth';
  */
 const SLOT_DEPTH_PROPERTY = '--_blok-slot-depth';
 
+/**
+ * How many levels a list item sits in, for its inline end only (main.css): its
+ * holder takes no indent, but its box still ends 6px further in per level.
+ */
+const LIST_END_DEPTH_PROPERTY = '--_blok-end-depth';
+
 /** Up to this many children are looked up one by one. */
 const FEW_CHILDREN = 64;
 
@@ -1135,6 +1141,24 @@ export class BlockHierarchy {
     return walk(block.parentId, 0);
   }
 
+  /** A slot, a column and a tab already end where their blocks do, so levels count from the nearest one. */
+  private updateListEnd(block: Block): void {
+    const count = (child: Block, visited: Set<string>): number => {
+      const parent = child.parentId === null || visited.has(child.id) ? undefined : this.repository.getBlockById(child.parentId);
+
+      return parent === undefined || parent.tool.isLayout || parent.holder.contains(block.holder) || SELF_PLACING_PARENTS.has(parent.name)
+        ? 0
+        : 1 + count(parent, visited.add(child.id));
+    };
+    const levels = count(block, new Set());
+
+    if (levels > 0) {
+      setStyleIfChanged(block.holder, LIST_END_DEPTH_PROPERTY, String(levels));
+    } else {
+      block.holder.style.removeProperty(LIST_END_DEPTH_PROPERTY);
+    }
+  }
+
   /**
    * Updates the visual indentation of a block based on its depth in the hierarchy.
    *
@@ -1157,6 +1181,7 @@ export class BlockHierarchy {
     if (holder.closest('[data-blok-table-cell-blocks]')) {
       setStyleIfChanged(holder, DEPTH_MULTIPLIER_PROPERTY, '0');
       setDepthIfChanged(holder, '0');
+      holder.style.removeProperty(LIST_END_DEPTH_PROPERTY);
 
       return;
     }
@@ -1169,6 +1194,7 @@ export class BlockHierarchy {
     if (block.name === 'list') {
       setStyleIfChanged(holder, DEPTH_MULTIPLIER_PROPERTY, '0');
       setDepthIfChanged(holder, String(this.getBlockDepth(block)));
+      this.updateListEnd(block);
 
       return;
     }

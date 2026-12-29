@@ -16,7 +16,7 @@ import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { INDENT_PER_LEVEL } from '../../../tools/list/constants';
 import { LIST_TEST_IDS } from '../../../tools/list/dom-builder';
 import { DragA11y } from './a11y/DragA11y';
-import { DragOperations } from './operations/DragOperations';
+import { DragOperations, type CopyAsLinkResolver } from './operations/DragOperations';
 import { DragPreview } from './preview/DragPreview';
 import { DragStateMachine, isActuallyDragging, isDragActive } from './state/DragStateMachine';
 import { DropTargetDetector, type DragSource, type DropTarget } from './target/DropTargetDetector';
@@ -24,7 +24,7 @@ import { AutoScroll, notionEdgeScrollSpeed } from './utils/AutoScroll';
 import { DragCursor } from './utils/dragCursor';
 import { DropParentTint, HALO_INSET, nestedToggleHalo } from './utils/DropParentTint';
 import { fadeFrozen, freezePaint } from './utils/frozenPaint';
-import { ancestorLevel, boxLevel, containerLevel, NEST_END_STEP } from './utils/nestLevel';
+import { ancestorLevel, boxLevel, containerLevel, drawnEndInset, NEST_END_STEP } from './utils/nestLevel';
 import { tableGridRect } from './utils/tableGrid';
 import { finishColumnDropAnimations } from './utils/ColumnDropAnimation';
 import { DRAG_CONFIG, hasPassedThreshold } from './utils/drag.constants';
@@ -52,7 +52,7 @@ import {
   resolveMoveDestination,
 } from './utils/moveDestination';
 import { dropCaretOnBodyPress, surfaceOwnsPress } from './utils/dragSurface';
-import { blocksForPage, pageDropHost, pageMoveEffects, pageVerdict, type PageDropHost } from './utils/pageDrop';
+import { blocksForPage, copiesForPage, pageDropHost, pageMoveEffects, pageVerdict, type PageDropHost } from './utils/pageDrop';
 import type { OutputBlockData, OutputData } from '../../../../types';
 import { movedDatabases } from '../../../tools/page/database-page-move';
 import { logLabeled } from '../../utils/logger';
@@ -65,10 +65,6 @@ interface BoundHandlers {
   onKeyUp: (e: KeyboardEvent) => void;
   onRightPress: (e: MouseEvent) => void;
 }
-
-/** `node` and its ancestors, up to but not including `stop`. */
-const TOUCH_GHOST_OPACITY = 0.25;
-
 
 /** Notion's side bar beside a table: its outer edge this far out of the grid. */
 const TABLE_BAR_GAP = 8;
@@ -194,6 +190,9 @@ export class DragController extends Module {
     }
   };
 
+  /** The block whose own body was pressed. It keeps the look it had under that press (main.css). */
+  private surfaceBlock: Block | null = null;
+
   /** The running drag came from a long press. */
   private touchDrag = false;
 
@@ -219,8 +218,10 @@ export class DragController extends Module {
         this.startDragTracking(new MouseEvent('mousedown', { clientX: point.clientX, clientY: point.clientY }), block);
         this.touchDrag = true;
         this.targetDetector?.setTouchDrag(true);
-        // Notion's ghost is fainter on a phone.
-        this.preview.getElement()?.style.setProperty('opacity', String(TOUCH_GHOST_OPACITY));
+        // Notion lifts the held block at once, before the finger moves.
+        this.preview.setTouchCard('held');
+        this.preview.updatePosition(point.clientX, point.clientY);
+        this.preview.show();
       },
       onMove: (point) => {
         // A held touch that does not move keeps the platform's text selection.
@@ -293,31 +294,8 @@ export class DragController extends Module {
       this.Blok.BlockManager,
       this.Blok.YjsManager,
       this.Blok.BlockSelection,
-      (toolName, data) => {
-        // The copy lands in this document: another entry point to the same page.
-        if (isPagePointer(toolName, data)) {
-          return null;
-        }
-
-        const tool = this.Blok.Tools.blockTools.get(toolName);
-        const copy = tool?.duplicateData?.(data);
-
-        if (copy !== undefined) {
-          return { tool: toolName, data: copy };
-        }
-
-        const link = tool?.copyAsLink(data);
-
-        if (link === undefined) {
-          return null;
-        }
-
-        if (link === null) {
-          return false;
-        }
-
-        return linkToBlock(link, this.Blok.Tools.defaultTool);
-      }
+      // The copy lands in this document: another entry point to the same page.
+      (toolName, data) => (isPagePointer(toolName, data) ? null : this.copyForm(toolName, data))
     );
 
     this.a11y = new DragA11y(
@@ -328,6 +306,28 @@ export class DragController extends Module {
 
     this.listItemDescendants = new ListItemDescendants(this.Blok.BlockManager);
   }
+
+  /** What a copied block is written as: its tool's own copy, its link, null as it is, or false when it must not be copied. */
+  private readonly copyForm: CopyAsLinkResolver = (toolName, data) => {
+    const tool = this.Blok.Tools.blockTools.get(toolName);
+    const copy = tool?.duplicateData?.(data);
+
+    if (copy !== undefined) {
+      return { tool: toolName, data: copy };
+    }
+
+    const link = tool?.copyAsLink(data);
+
+    if (link === undefined) {
+      return null;
+    }
+
+    if (link === null) {
+      return false;
+    }
+
+    return linkToBlock(link, this.Blok.Tools.defaultTool);
+  };
 
   public cancelTracking(): void {
     if (isDragActive(this.stateMachine.getState()) && !isActuallyDragging(this.stateMachine.getState())) {
@@ -368,7 +368,9 @@ export class DragController extends Module {
       }
 
       // A drag surface (a page title link, a picture, a card) must not start a text selection.
-      if (dragHandle.hasAttribute(DATA_ATTR.dragSurface)) {
+      const fromSurface = dragHandle.hasAttribute(DATA_ATTR.dragSurface);
+
+      if (fromSurface) {
         if (!surfaceOwnsPress(dragHandle, e.target)) {
           return;
         }
@@ -406,12 +408,12 @@ export class DragController extends Module {
           return;
         }
 
-        this.startDragTracking(e, liveBlock);
+        this.startDragTracking(e, liveBlock, fromSurface);
 
         return;
       }
 
-      this.startDragTracking(e, block);
+      this.startDragTracking(e, block, fromSurface);
     };
 
     dragHandle.addEventListener('mousedown', onMouseDown);
@@ -479,7 +481,12 @@ export class DragController extends Module {
       .map(block => block.id);
   }
 
-  private startDragTracking(e: MouseEvent, block: Block): void {
+  /**
+   * @param e - the press
+   * @param block - the pressed block
+   * @param fromSurface - the press was on the block's own body (a picture, a page row), not on the ⋮⋮
+   */
+  private startDragTracking(e: MouseEvent, block: Block, fromSurface = false): void {
     // Initialize dependencies lazily on first drag
     this.lazyInit();
 
@@ -545,6 +552,11 @@ export class DragController extends Module {
     const previewElement = this.preview.getElement();
     if (previewElement) {
       overlayMountFor(block.holder).appendChild(previewElement);
+    }
+
+    this.surfaceBlock = fromSurface ? block : null;
+    if (fromSurface) {
+      previewElement?.setAttribute(DATA_ATTR.dragSource, 'surface');
     }
 
     this.shownAtPickup = this.shownBesideHidden();
@@ -659,6 +671,9 @@ export class DragController extends Module {
     this.Blok.Toolbar.skipNextSettingsToggle();
 
     // Show preview
+    if (this.touchDrag) {
+      this.preview.setTouchCard('moving');
+    }
     this.preview.show();
 
     // Set global dragging state
@@ -666,6 +681,12 @@ export class DragController extends Module {
     wrapper.setAttribute(DATA_ATTR.dragging, 'true');
     this.dragCursor = new DragCursor(wrapper, this.Blok.UI.nodes.redactor);
     this.dragCursor.moveTo(this.stateMachine.getSourceBlock()?.holder ?? null);
+
+    const header = this.Blok.PageTitle?.headerElement;
+
+    if (header) {
+      this.dragCursor.mark(header);
+    }
 
     // Notion keeps `grabbing` over the whole page, outside the editor too. An
     // inline value on the root, not a mark: no stylesheet rule hangs off it.
@@ -677,7 +698,7 @@ export class DragController extends Module {
       wrapper.setAttribute(DATA_ATTR.draggingMulti, 'true');
     }
 
-    this.stateMachine.getSourceBlocks()?.forEach(block => block.holder.setAttribute(DATA_ATTR.dragSource, ''));
+    this.stateMachine.getSourceBlocks()?.forEach(block => block.holder.setAttribute(DATA_ATTR.dragSource, block === this.surfaceBlock ? 'surface' : ''));
 
     // Clear selection for single-block drags only
     if (blockCount === 1) {
@@ -856,10 +877,9 @@ export class DragController extends Module {
     if (verticalEdge !== null) {
       if (dropTarget.parentId === dropTarget.block.id && !dropsInto) {
         this.applyChildSlotLine(dropTarget.block);
+      } else if (!dropsInto) {
+        this.applyNestedLineEnd(dropTarget.block, dropTarget.depth);
       }
-      this.applyNestedLineEnd(dropTarget.block, slotLevel);
-    } else {
-      this.applyColumnGapBar(dropTarget.block, dropTarget.edge);
     }
 
     // In a column_list the side bar spans the whole row (USER 2026-12-15).
@@ -889,7 +909,6 @@ export class DragController extends Module {
 
       this.parentTint.show(
         tinted?.holder ?? null,
-        tinted === null ? 0 : this.levelOf(tinted),
         rowIndent,
         subtree === null ? 0 : subtree.extent,
         tinted === null ? undefined : nestedToggleHalo(tinted, id => this.Blok.BlockManager.getBlockById(id)) ?? this.liftNestedHalo(tinted, subtree?.halo ?? this.listRowHalo(tinted), subtree?.last ?? tinted)
@@ -1054,7 +1073,7 @@ export class DragController extends Module {
    * on a parent row covers its whole subtree. The halo is the rows' box 2px in,
    * as Notion's; null when the row has no flat children.
    */
-  private flatSubtree(parent: Block): { extent: number; last: Block; halo: { top: number; bottom: number } } | null {
+  private flatSubtree(parent: Block): { extent: number; last: Block; barBottom: number; halo: { top: number; bottom: number } } | null {
     const { BlockManager } = this.Blok;
     const isUnder = (block: Block, seen: Set<string> = new Set()): boolean => {
       const up = block.parentId === null || seen.has(block.id) ? undefined : BlockManager.getBlockById(block.parentId);
@@ -1076,6 +1095,8 @@ export class DragController extends Module {
     return {
       extent,
       last,
+      // The same bottom as the CSS gives a bar beside one block, but from the last child's box.
+      barBottom: Math.max(0, pull(last, '--_blok-plate-pull-bottom') - pull(last, '--_blok-plate-nest')) - extent,
       halo: {
         top: pull(parent, '--_blok-plate-pull-top') + HALO_INSET,
         bottom: pull(last, '--_blok-plate-pull-bottom') + HALO_INSET - extent,
@@ -1143,47 +1164,17 @@ export class DragController extends Module {
   }
 
   /**
-   * Notion's nested block box ends 6px further in per level, and a column's box
-   * stops at the column's content on a side that faces another column.
+   * Notion's nested block box ends 6px further in per level. The target's own
+   * box already does, so only the levels the drop adds or takes back move the line.
    */
-  private applyNestedLineEnd(block: Block, level: number): void {
+  private applyNestedLineEnd(block: Block, depth: number): void {
     // A list item runs in its own text's direction, which may oppose the editor's.
     const item = findOwn(block.holder, '[role="listitem"]');
     const isRtl = getElementDirection(item instanceof HTMLElement ? item : block.holder) === 'rtl';
-    const endName = isRtl ? '--drop-indicator-side-left' : '--drop-indicator-side-right';
-    const startName = isRtl ? '--drop-indicator-side-right' : '--drop-indicator-side-left';
-    const read = (name: string): number => parseFloat(block.holder.style.getPropertyValue(name)) || 0;
-    const inner = this.innerColumnSides(block);
-    const overhang = inner.start || inner.end
-      ? parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-overhang')) || 0
-      : 0;
-    const end = read(endName) + level * NEST_END_STEP + (inner.end ? overhang : 0);
-
-    block.holder.style.setProperty(endName, `${end}px`);
-
-    if (inner.start) {
-      block.holder.style.setProperty(startName, `${read(startName) + overhang}px`);
-    }
-  }
-
-  /**
-   * A bar in the gap between two columns sits 8px out of the column's box, as
-   * Notion's does, and on that side the box is the column's content, not 6px past it.
-   */
-  private applyColumnGapBar(block: Block, edge: 'top' | 'bottom' | 'left' | 'right'): void {
-    const isRtl = getElementDirection(block.holder) === 'rtl';
-    const inner = this.innerColumnSides(block);
-    const facesColumn = (edge === 'left') !== isRtl ? inner.start : inner.end;
-
-    if (!facesColumn) {
-      return;
-    }
-
-    const name = edge === 'left' ? '--drop-indicator-side-left' : '--drop-indicator-side-right';
+    const name = isRtl ? '--drop-indicator-side-left' : '--drop-indicator-side-right';
     const current = parseFloat(block.holder.style.getPropertyValue(name)) || 0;
-    const overhang = parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-overhang')) || 0;
 
-    block.holder.style.setProperty(name, `${current + overhang}px`);
+    block.holder.style.setProperty(name, `${current + depth * NEST_END_STEP - drawnEndInset(block.holder)}px`);
   }
 
   /**
@@ -1199,29 +1190,14 @@ export class DragController extends Module {
     }
 
     const holderRect = block.holder.getBoundingClientRect();
+    const padding = slot instanceof HTMLElement ? getComputedStyle(slot) : null;
+    const left = slotRect.left + (parseFloat(padding?.paddingLeft ?? '') || 0);
+    const right = slotRect.right - (parseFloat(padding?.paddingRight ?? '') || 0);
 
-    // The CSS adds the block box's overhang; the child's box starts that far out of the slot too.
-    block.holder.style.setProperty('--drop-indicator-side-left', `${slotRect.left - holderRect.left}px`);
-    block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - slotRect.right}px`);
+    // The CSS adds the block box's overhang; the child's box starts that far out of the slot's content too.
+    block.holder.style.setProperty('--drop-indicator-side-left', `${left - holderRect.left}px`);
+    block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - right}px`);
     block.holder.style.setProperty('--drop-indicator-depth', '0');
-  }
-
-  /** Which inline sides of a block in a column face another column. */
-  private innerColumnSides(block: Block): { start: boolean; end: boolean } {
-    const column = block.holder.closest('[data-blok-column]')?.closest(`[${DATA_ATTR.element}]`);
-
-    if (!(column instanceof HTMLElement)) {
-      return { start: false, end: false };
-    }
-
-    const isColumn = (element: Element | null): boolean => element !== null && element.matches(`[${DATA_ATTR.element}]`) && element.querySelector('[data-blok-column]') !== null;
-    const siblingColumn = (element: Element, next: boolean): boolean => {
-      const sibling = next ? element.nextElementSibling : element.previousElementSibling;
-
-      return sibling !== null && (isColumn(sibling) || siblingColumn(sibling, next));
-    };
-
-    return { start: siblingColumn(column, false), end: siblingColumn(column, true) };
   }
 
   /**
@@ -1260,17 +1236,8 @@ export class DragController extends Module {
     }
 
     // A toggle has no border or icon on that side: as Notion's, the bar sits 8px
-    // out of the child's block box, which ends 6px further in per level.
+    // out of the child's block box.
     if (isOpenToggleBlock(parent) && findOwn(parent.holder, `[${DATA_ATTR.frameSpans}]`) === null) {
-      const isStart = (edge === 'left') !== (getElementDirection(block.holder) === 'rtl');
-
-      if (!isStart) {
-        const name = edge === 'left' ? '--drop-indicator-side-left' : '--drop-indicator-side-right';
-        const current = parseFloat(block.holder.style.getPropertyValue(name)) || 0;
-
-        block.holder.style.setProperty(name, `${current + this.levelOf(block) * NEST_END_STEP}px`);
-      }
-
       return;
     }
 
@@ -1351,12 +1318,12 @@ export class DragController extends Module {
    * @param owner - the page block or the breadcrumb
    * @param page - the page and the crumb that shows it
    * @param sourceBlocks - the dragged blocks
-   * @param isDuplicate - Alt is held: no page is offered
+   * @param isDuplicate - Alt is held: a page block takes a copy, a crumb offers nothing
    */
   private showPageDrop(owner: Block, page: { pageId: string; part: HTMLElement | null }, sourceBlocks: Block[], isDuplicate: boolean): void {
     this.parentTint.show(null);
-    // A copy into another page is not measured in Notion: Alt offers no page.
-    if (isDuplicate) {
+    // A copy onto a crumb is not measured in Notion.
+    if (isDuplicate && page.part !== null) {
       this.stateMachine.updateTarget(null, null);
 
       return;
@@ -1378,9 +1345,9 @@ export class DragController extends Module {
    * @param host - the page tool's hooks
    * @param pageId - the page
    * @param ids - the dragged blocks
-   * @returns the page as it was, and the blocks it now holds
+   * @returns the page as it was, the blocks moved, and what was written for them
    */
-  private async copyIntoPage(host: PageDropHost, pageId: string, ids: ReadonlySet<string>): Promise<{ original: OutputData; moved: OutputBlockData[] } | null> {
+  private async copyIntoPage(host: PageDropHost, pageId: string, ids: ReadonlySet<string>): Promise<{ original: OutputData; moved: OutputBlockData[]; written: OutputBlockData[] } | null> {
     const original = await host.loadDocument(pageId);
 
     if (original === null || original === undefined) {
@@ -1388,7 +1355,24 @@ export class DragController extends Module {
     }
     const moved = await this.savePageCopy(host, pageId, original, ids, [], PAGE_SAVE_TRIES);
 
-    return moved.length === 0 ? null : { original, moved };
+    return moved.length === 0 ? null : { original, moved, written: this.pageForm(moved) };
+  }
+
+  /**
+   * This document's blocks, flat. A host save of an old nested document folds
+   * children into their parent's data, where a drop cannot find them.
+   */
+  private async flatBlocks(): Promise<OutputBlockData[]> {
+    return (await this.Blok.Saver.save({ dialect: 'internal' }))?.blocks ?? [];
+  }
+
+  /**
+   * Flat blocks as a page's document stores them: nested only for a host that
+   * asks for the old format. A page in any format loads flat blocks.
+   * @param blocks - blocks from {@link flatBlocks}
+   */
+  private pageForm(blocks: OutputBlockData[]): OutputBlockData[] {
+    return this.Blok.Saver.blocksForHost(blocks, this.config.dataModel === 'legacy');
   }
 
   /**
@@ -1401,7 +1385,7 @@ export class DragController extends Module {
    * @param ids - the dragged blocks
    * @param last - the blocks the last save wrote
    * @param triesLeft - saves still allowed
-   * @returns the blocks the page holds
+   * @returns the blocks the page holds, flat
    */
   private async savePageCopy(
     host: PageDropHost,
@@ -1411,8 +1395,7 @@ export class DragController extends Module {
     last: OutputBlockData[],
     triesLeft: number
   ): Promise<OutputBlockData[]> {
-    const saved = await this.Blok.Saver.save();
-    const snapshot = saved === undefined ? [] : blocksForPage(saved.blocks, ids);
+    const snapshot = blocksForPage(await this.flatBlocks(), ids);
     const there = new Set(original.blocks.map(block => block.id));
 
     if (snapshot.length === 0 || JSON.stringify(snapshot) === JSON.stringify(last)) {
@@ -1425,7 +1408,7 @@ export class DragController extends Module {
 
       return last;
     }
-    await host.saveDocument(pageId, { ...original, blocks: [...original.blocks, ...snapshot] });
+    await host.saveDocument(pageId, { ...original, blocks: [...original.blocks, ...this.pageForm(snapshot)] });
 
     // A later save that fails leaves this one in place: these blocks still leave this page.
     return triesLeft > 1
@@ -1469,6 +1452,69 @@ export class DragController extends Module {
       }
     }
     this.selectDropped(rootIds);
+  }
+
+  /**
+   * Alt drop on a page block: writes copies of the dragged blocks at the end of
+   * that page. Here nothing changes and nothing stays selected (Notion r14);
+   * the undo step takes the copies out again.
+   * @param owner - the page block whose tool holds the hooks
+   * @param pageId - the page the copies go into
+   * @param sourceBlocks - the dragged blocks, descendants included
+   */
+  private async duplicateIntoPage(owner: Block, pageId: string, sourceBlocks: Block[]): Promise<void> {
+    const host = pageDropHost(owner.tool?.settings);
+
+    if (host === null) {
+      return;
+    }
+    try {
+      const verdict = await pageVerdict(host, pageId);
+
+      if (verdict === 'refused') {
+        return;
+      }
+      if (verdict === 'shown') {
+        await this.duplicateToPageEnd(sourceBlocks);
+
+        return;
+      }
+      const original = await host.loadDocument(pageId);
+
+      if (original === null || original === undefined) {
+        return;
+      }
+      const copies = this.pageForm(copiesForPage(await this.flatBlocks(), new Set(sourceBlocks.map(block => block.id)), this.copyForm));
+
+      if (copies.length === 0) {
+        return;
+      }
+      await host.saveDocument(pageId, { ...original, blocks: [...original.blocks, ...copies] });
+
+      const { BlockSelection, YjsManager } = this.Blok;
+
+      sourceBlocks.filter(block => block.selected).forEach(block => BlockSelection.unselectBlock(block));
+      // Undo selects the originals.
+      YjsManager.markBlocksBefore(dragRoots(sourceBlocks).map(block => block.id));
+      YjsManager.recordOutsideStep(pageMoveEffects(host, pageId, copies));
+    } catch (error) {
+      logLabeled(`Copy into a page failed; nothing was copied. ${String(error)}`, 'warn');
+    }
+  }
+
+  /**
+   * Alt drop on a link to the page shown here: the copies land at its end.
+   * @param sourceBlocks - the dragged blocks, descendants included
+   */
+  private async duplicateToPageEnd(sourceBlocks: Block[]): Promise<void> {
+    const last = [...this.Blok.BlockManager.blocks].reverse().find(block => block.parentId === null);
+
+    if (last === undefined) {
+      return;
+    }
+    // After the last block, never into it.
+    this.dropAfter = true;
+    await this.handleDuplicate(sourceBlocks, last, 'bottom');
   }
 
   /**
@@ -1523,16 +1569,16 @@ export class DragController extends Module {
 
       return;
     }
-    const written = await this.copyIntoPage(host, pageId, new Set(sourceBlocks.map(block => block.id))).catch((error: unknown) => {
+    const result = await this.copyIntoPage(host, pageId, new Set(sourceBlocks.map(block => block.id))).catch((error: unknown) => {
       logLabeled(`Drop into a page failed; nothing moved. ${String(error)}`, 'warn');
 
       return null;
     });
 
-    if (written === null) {
+    if (result === null) {
       return;
     }
-    const { original, moved } = written;
+    const { original, moved } = result;
 
     // Read-only turned on during the save: this page cannot change, so the page goes back.
     if (this.Blok.ReadOnly.isEnabled) {
@@ -1564,7 +1610,7 @@ export class DragController extends Module {
     // Notion's undo restores both pages: the step takes the blocks back out of the page first.
     // Only a step the removal made: an older one would carry the page effect too.
     if (token !== undefined && token !== before) {
-      YjsManager.bindOutsideStep(token, pageMoveEffects(host, pageId, moved));
+      YjsManager.bindOutsideStep(token, pageMoveEffects(host, pageId, result.written));
     }
   }
 
@@ -1903,7 +1949,7 @@ export class DragController extends Module {
       const subtree = this.flatSubtree(block);
 
       if (subtree !== null) {
-        block.holder.style.setProperty('--drop-indicator-side-bottom', `${-subtree.extent}px`);
+        block.holder.style.setProperty('--drop-indicator-side-bottom', `${subtree.barBottom}px`);
       }
 
       return;
@@ -2120,7 +2166,9 @@ export class DragController extends Module {
 
     if (pageDrop !== null) {
       this.stateMachine.drop();
-      this.settleGutterAfter(this.moveIntoPage(targetBlock, pageDrop.pageId, sourceBlocks));
+      this.settleGutterAfter(e.altKey && pageDrop.part === null
+        ? this.duplicateIntoPage(targetBlock, pageDrop.pageId, sourceBlocks)
+        : this.moveIntoPage(targetBlock, pageDrop.pageId, sourceBlocks));
       this.cleanup();
 
       return;
@@ -2451,6 +2499,8 @@ export class DragController extends Module {
     // structural reparent must keep the depth its in-move moved() already computed
     // (re-firing would re-run the flat maxAllowedDepth cap and collapse a subtree).
     const reparentedListIds = new Set<string>();
+    // List rows taken out of a list parent: each lands as its own group root.
+    const leftListIds = new Set<string>();
 
     for (const movedBlock of result.movedBlocks) {
       // Skip blocks whose parent is also being moved — their internal hierarchy is preserved
@@ -2483,7 +2533,12 @@ export class DragController extends Module {
       }
       this.Blok.BlockManager.setBlockParent(movedBlock, newParentId);
       reparentedBlocks.push(movedBlock);
-      if (newParentId !== null && movedBlock.name === 'list') {
+      const leftList = oldParentId !== null && this.Blok.BlockManager.getBlockById(oldParentId)?.name === 'list';
+
+      if (movedBlock.name === 'list' && leftList) {
+        leftListIds.add(movedBlock.id);
+      }
+      if (movedBlock.name === 'list' && (newParentId !== null || leftList)) {
         reparentedListIds.add(movedBlock.id);
       }
     }
@@ -2494,7 +2549,7 @@ export class DragController extends Module {
     // (toggle/column) already got their parent above. Blocks dropped at "root"
     // with dropDepth > 0 are re-homed under the preceding block at dropDepth-1.
     if (newParentId === null) {
-      this.applyStructuralDropDepth(reparentedBlocks, dropDepth, movedBlockIds, affectedParentIds, reparentedListIds);
+      this.applyStructuralDropDepth(reparentedBlocks, dropDepth, movedBlockIds, affectedParentIds, reparentedListIds, leftListIds);
     } else if (!isMultiBlockDrag) {
       this.nestDeeperInListParent(sourceBlock, newParentId, dropDepth, movedBlockIds, affectedParentIds, reparentedListIds);
     }
@@ -2521,6 +2576,11 @@ export class DragController extends Module {
     for (const movedBlock of result.movedBlocks) {
       if (movedBlock.name !== 'list') {
         continue;
+      }
+
+      // A row under a moved row counts its depth from it.
+      if (movedBlock.parentId !== null && reparentedListIds.has(movedBlock.parentId)) {
+        reparentedListIds.add(movedBlock.id);
       }
 
       const isPrimary = movedBlock.id === sourceBlock.id;
@@ -2747,7 +2807,8 @@ export class DragController extends Module {
     dropDepth: number,
     movingIds: Set<string>,
     affectedParentIds: Set<string>,
-    reparentedListIds: Set<string>
+    reparentedListIds: Set<string>,
+    leftListIds: Set<string>
   ): void {
     // Process in document order so a subtree's shallower members are seen before
     // their descendants (needed to link each descendant to its within-group parent).
@@ -2760,7 +2821,7 @@ export class DragController extends Module {
     const flatDepthOf = new Map<string, number>();
 
     for (const block of ordered) {
-      flatDepthOf.set(block.id, getListItemDepth(block) ?? 0);
+      flatDepthOf.set(block.id, leftListIds.has(block.id) ? 0 : getListItemDepth(block) ?? 0);
     }
 
     // parentByFlatDepth[d] = id of the most recent processed group member at flat

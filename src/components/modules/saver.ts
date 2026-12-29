@@ -1248,21 +1248,10 @@ export class Saver extends Module {
       extractedBlocks.push(output);
     });
 
-    // Apply data model transformation if needed
-    const dataModelConfig = this.config.dataModel || 'auto';
     const detectedInputFormat = this.Blok.Renderer?.getDetectedInputFormat?.() ?? 'flat';
-
-    const resolve = (type: string): string[] => this.Blok.Tools.blockTools.get(type)?.richTextFields ?? [];
-
-    // Convert BEFORE the collapse: it moves text into legacy paths (items[].content,
-    // toggleList.title, body.blocks) that a tool's flat richTextFields cannot name.
-    const segmentBlocks = dialect === 'host'
-      ? outputBlocksToSegments(extractedBlocks, resolve, htmlToSegmentsDom)
+    const hostBlocks = dialect === 'host'
+      ? this.blocksForHost(extractedBlocks, shouldCollapseToLegacy(this.config.dataModel || 'auto', detectedInputFormat))
       : extractedBlocks;
-
-    const hostBlocks = dialect === 'host' && shouldCollapseToLegacy(dataModelConfig, detectedInputFormat)
-      ? collapseToLegacy(segmentBlocks)
-      : segmentBlocks;
 
     // Defense-in-depth: assert the parent/content invariant on the final output
     // in test/dev builds. Any drift here means a mutation path elsewhere is
@@ -1294,6 +1283,20 @@ export class Saver extends Module {
       blocks: hostBlocks,
       version: getBlokVersion(),
     };
+  }
+
+  /**
+   * Blocks of an `'internal'` save the way a host stores them.
+   * @param blocks - flat blocks holding HTML
+   * @param legacy - fold children into the old nested format
+   */
+  public blocksForHost(blocks: OutputData['blocks'], legacy: boolean): OutputData['blocks'] {
+    const resolve = (type: string): string[] => this.Blok.Tools.blockTools.get(type)?.richTextFields ?? [];
+    // Convert BEFORE the collapse: it moves text into legacy paths (items[].content,
+    // toggleList.title, body.blocks) that a tool's flat richTextFields cannot name.
+    const segmentBlocks = outputBlocksToSegments(blocks, resolve, htmlToSegmentsDom);
+
+    return legacy ? collapseToLegacy(segmentBlocks) : segmentBlocks;
   }
 
   /**

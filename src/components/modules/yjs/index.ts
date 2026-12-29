@@ -1037,6 +1037,11 @@ export class YjsManager extends Module {
     this.undoHistory.bindOutsideStep(token, effects);
   }
 
+  /** See {@link UndoHistory.recordOutsideStep}. */
+  public recordOutsideStep(effects: OutsideStepEffects): void {
+    this.undoHistory.recordOutsideStep(effects);
+  }
+
   public topUndoToken(): CaretHistoryEntry | undefined {
     return this.undoHistory.topUndoToken();
   }

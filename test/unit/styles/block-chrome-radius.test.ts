@@ -104,7 +104,7 @@ describe('marks and handles inside blocks', () => {
     expect(radiusOf(css, '[data-blok-column-resizer]::before')).toBeNull();
     expect(line).toMatch(/width:\s*4px;/);
     expect(line).toMatch(/inset-block:\s*calc\(-1 \* var\(--blok-gap-columns-padding\)\);/);
-    expect(line).toMatch(/inset-inline-start:\s*21px;/);
+    expect(line).toMatch(/inset-inline-start:\s*27px;/);
     expect(line).toMatch(/background-color:\s*var\(--blok-gray-line-overlay\);/);
     expect(css).not.toMatch(/\[data-dragging\]::before\s*\{[^}]*background/);
   });

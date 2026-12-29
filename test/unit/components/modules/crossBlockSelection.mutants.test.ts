@@ -362,6 +362,7 @@ describe('CrossBlockSelection — mutation coverage', () => {
         },
       },
       BlockSettings: {
+        contains: () => false,
         get opened() {
           return uiState.blockSettingsOpened === true;
         },

@@ -185,6 +185,7 @@ describe('CrossBlockSelection', () => {
       },
       BlockSettings: {
         opened: false,
+        contains: vi.fn((element: HTMLElement) => element.closest('[data-test-menu]') !== null),
       },
       I18n: {
         t: i18nT,
@@ -664,6 +665,19 @@ describe('CrossBlockSelection', () => {
       enableCrossBlockSelection.call(crossBlockSelection, event);
 
       expect(blockSelectionClearSelection).toHaveBeenCalledWith(event);
+    });
+
+    // The menu's popover lives outside the toolbar and the redactor.
+    it('keeps the block selection on a press inside the block menu', () => {
+      const menu = document.createElement('div');
+      const field = document.createElement('input');
+
+      menu.setAttribute('data-test-menu', '');
+      menu.appendChild(field);
+      selectionMock.isCollapsed = false;
+      enableCrossBlockSelection.call(crossBlockSelection, { target: field } as unknown as MouseEvent);
+
+      expect(blockSelectionClearSelection).not.toHaveBeenCalled();
     });
 
     it('starts watching selection when mousedown occurs within the redactor', () => {

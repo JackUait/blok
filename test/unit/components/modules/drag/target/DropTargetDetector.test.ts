@@ -1975,6 +1975,26 @@ describe('DropTargetDetector', () => {
         expect(det.determineDropTarget(callout.holder, 300, 115, outsider)).toMatchObject({ block: callout, edge: 'bottom', after: true });
       });
 
+      it('under a quote that ends a callout: after the quote, never back above its first child', () => {
+        const callout = createToggleTestBlock({ id: 'box', contentIds: ['one', 'quote'], name: 'callout' });
+        const one = createToggleTestBlock({ id: 'one', parentId: 'box' });
+        const quote = createToggleTestBlock({ id: 'quote', parentId: 'box', contentIds: ['inner'], name: 'quote' });
+        const inner = createToggleTestBlock({ id: 'inner', parentId: 'quote' });
+        const outsider = createToggleTestBlock({ id: 'outsider' });
+        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([outsider, callout, one, quote, inner]));
+
+        det.setSourceBlocks([outsider]);
+        vi.spyOn(callout.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 400, 140));
+        vi.spyOn(one.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(125, 10, 375, 30));
+        vi.spyOn(quote.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(125, 40, 375, 80));
+        vi.spyOn(inner.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(150, 80, 350, 40));
+        quote.holder.append(inner.holder);
+        callout.holder.append(one.holder, quote.holder);
+        document.body.appendChild(callout.holder);
+
+        expect(det.determineDropTarget(callout.holder, 300, 125, outsider)).toMatchObject({ block: quote, edge: 'bottom', after: true, parentId: 'box' });
+      });
+
       it('under a quote\'s last child, within 27px left of the quote: after the quote', () => {
         const { box: quote, outsider, det } = box('quote', false);
         const result = det.determineDropTarget(quote.holder, 74, 112, outsider);
@@ -2978,25 +2998,27 @@ describe('DropTargetDetector', () => {
      * child's side bar.
      */
     describe('under the last child of nested toggles (Notion: one level per line by x)', () => {
-      const chain = (): { t1: Block; t2: Block; t3: Block; d: Block; outsider: Block; det: DropTargetDetector } => {
+      const chain = (): { t1: Block; t2: Block; t3: Block; d: Block; next: Block; outsider: Block; det: DropTargetDetector } => {
         const t1 = createToggleTestBlock({ id: 't1', toggleOpen: true, contentIds: ['t2'], name: 'toggle' });
         const t2 = createToggleTestBlock({ id: 't2', toggleOpen: true, parentId: 't1', contentIds: ['t3'], name: 'toggle' });
         const t3 = createToggleTestBlock({ id: 't3', toggleOpen: true, parentId: 't2', contentIds: ['d'], name: 'toggle' });
         const d = createToggleTestBlock({ id: 'd', parentId: 't3' });
+        const next = createToggleTestBlock({ id: 'next', toggleOpen: false, name: 'toggle' });
         const outsider = createToggleTestBlock({ id: 'outsider' });
-        const det = new DropTargetDetector({ contentRect: { left: 100, right: 800 } }, createToggleBlockManager([t1, t2, t3, d, outsider]));
+        const det = new DropTargetDetector({ contentRect: { left: 100, right: 800 } }, createToggleBlockManager([t1, t2, t3, d, next, outsider]));
 
         det.setSourceBlocks([outsider]);
         vi.spyOn(t1.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 700, 200));
         vi.spyOn(t2.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(132, 30, 668, 170));
         vi.spyOn(t3.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(164, 60, 636, 140));
         vi.spyOn(d.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(196, 150, 604, 40));
+        vi.spyOn(next.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 200, 700, 40));
         t1.holder.appendChild(t2.holder);
         t2.holder.appendChild(t3.holder);
         t3.holder.appendChild(d.holder);
         document.body.appendChild(t1.holder);
 
-        return { t1, t2, t3, d, outsider, det };
+        return { t1, t2, t3, d, next, outsider, det };
       };
 
       afterEach(() => {
@@ -3048,6 +3070,22 @@ describe('DropTargetDetector', () => {
         expect(det.determineDropTarget(t2.holder, 127, 185, outsider)?.block).toBe(t2);
         expect(det.determineDropTarget(t1.holder, 110, 185, outsider)).toMatchObject({ block: t1, after: true, parentId: null });
         expect(det.determineDropTarget(d.holder, 400, 185, outsider)?.block).toBe(d);
+      });
+
+      // Notion r7: a toggle that follows closes up, so its top px still belong to the lines inside.
+      it('the top of a toggle that closes up picks a level inside the open one by x', () => {
+        const { t1, t2, d, outsider, next, det } = chain();
+        const at = (x: number): DropTarget | null => det.determineDropTarget(next.holder, x, 205, outsider);
+
+        t1.holder.setAttribute('data-blok-precedes', 'list');
+        document.body.appendChild(next.holder);
+
+        expect(at(400)).toMatchObject({ block: d, edge: 'bottom', parentId: 't3' });
+        expect(at(127)).toMatchObject({ block: t2, after: true, parentId: 't1' });
+        expect(at(110)).toMatchObject({ block: t1, after: true, parentId: null });
+
+        t1.holder.removeAttribute('data-blok-precedes');
+        expect(at(400)).toMatchObject({ block: t1, after: true, parentId: null });
       });
 
       it('keeps a toggle heading\'s row below the last row, where main and Notion keep it', () => {
@@ -4156,6 +4194,46 @@ describe('DropTargetDetector', () => {
       expect(betweenContent?.parentId).toBe('col-right');
 
       document.body.removeChild(columns);
+    });
+
+    it('beside a separator, each column keeps its own box and its 27px line band (Notion)', () => {
+      const source = createSideTestBlock({ id: 'source' });
+      const list = createSideTestBlock({ id: 'list', name: 'column_list' });
+      const leftColumn = createSideTestBlock({ id: 'col-left', name: 'column', parentId: 'list' });
+      const leftChild = createSideTestBlock({ id: 'left-child', parentId: 'col-left' });
+      const rightColumn = createSideTestBlock({ id: 'col-right', name: 'column', parentId: 'list' });
+      const rightChild = createSideTestBlock({ id: 'right-child', parentId: 'col-right' });
+      const { columns, resizer } = buildColumnRow(leftColumn, leftChild, rightColumn, rightChild);
+
+      // Contents 300..500 and 558..758, so the boxes end at 506 and start at 552.
+      for (const [column, child, left] of [[leftColumn, leftChild, 300], [rightColumn, rightChild, 558]] as const) {
+        vi.spyOn(column.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, 100, 200, 40));
+        stubChildContent(child, 100, 140, left, left + 200);
+        vi.spyOn(child.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, 100, 200, 40));
+      }
+      stubChildContent(list, 100, 200, 300, 758);
+      list.holder.querySelector('[data-blok-element-content]')?.appendChild(columns);
+
+      const det = new DropTargetDetector(
+        createSideUIAdapter(),
+        createSideBlockManager([list, leftColumn, leftChild, rightColumn, rightChild, source])
+      );
+
+      det.setSourceBlocks([source]);
+      document.body.appendChild(list.holder);
+
+      const at = (x: number): string => {
+        const target = det.determineDropTarget(resizer, x, 130, source);
+
+        return target === null ? 'none' : `${target.block.id} ${target.edge}`;
+      };
+
+      expect(at(505)).toBe('left-child bottom');
+      expect(at(508)).toBe('right-child left');
+      expect(at(523)).toBe('right-child left');
+      expect(at(526)).toBe('right-child bottom');
+
+      list.holder.remove();
     });
 
     it('does NOT redirect a gutter drop below 651px (columns stack, no separators)', () => {

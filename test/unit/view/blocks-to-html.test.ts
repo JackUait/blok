@@ -263,7 +263,7 @@ describe('blocksToHtml', () => {
         { id: 'c', type: 'paragraph', parent: 'q', data: { text: 'Inside' } },
       ]), { classes: true });
 
-      const quote = /<blockquote[^>]*>Wise<div class="ms-\[-2px\]" data-blok-nested-blocks>(.*)<\/div><\/blockquote>/.exec(html);
+      const quote = /<blockquote[^>]*>Wise<div class="ms-\[-2px\] pe-\[7\.6px\]" data-blok-nested-blocks>(.*)<\/div><\/blockquote>/.exec(html);
 
       expect(quote?.[1]).toContain('Inside');
     });

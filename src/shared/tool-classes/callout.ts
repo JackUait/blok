@@ -50,4 +50,4 @@ export const CALLOUT_WRAPPER_CLASSES: readonly string[] = [
 ];
 
 /** Classes on the container holding a callout's child blocks. */
-export const CALLOUT_CHILDREN_CLASSES: readonly string[] = ['flex-1', 'min-w-0'];
+export const CALLOUT_CHILDREN_CLASSES: readonly string[] = ['flex-1', 'min-w-0', 'pe-1.5'];

@@ -38,6 +38,7 @@ const PLATE_JOIN = 'data-blok-plate-join';
 const PLATE_COVER = 'data-blok-plate-cover';
 const PLATE_REACH = 'data-blok-plate-reach';
 const PLATE_INDENT = 'data-blok-plate-indent';
+const PLATE_END = 'data-blok-plate-end';
 
 /** Start and end index, end not included. */
 type Range = [number, number];
@@ -152,6 +153,13 @@ const listInset = (holder: HTMLElement, sibling: HTMLElement | undefined, parent
   return LIST_LIKE.has(toolOf(parent ?? null) ?? '') ? '0' : null;
 };
 
+/**
+ * A list item that ends a list item or toggle: Notion's box ends on its row, not in the space under it.
+ * Where the next holder closes up on it, that overlap already takes the space.
+ */
+const endsOnRow = (holder: HTMLElement, isLast: boolean, inset: string | null, below: string | null): boolean =>
+  isLast && inset === '0' && below === null && toolOf(holder) === 'list';
+
 /** Each holder's next tree sibling: the next holder at its level before the list climbs above it. */
 const nextSiblingsOf = (holders: HTMLElement[], levels: number[]): Array<HTMLElement | undefined> => {
   const next: Array<HTMLElement | undefined> = [];
@@ -193,9 +201,9 @@ const joinOf = (top: boolean, bottom: boolean): string | null => {
 
 /**
  * Marks for the selection plate (main.css):
- * - plate-top / plate-bottom: a list item's edge inset (1 or 0; no mark is 2);
+ * - plate-top / plate-bottom: a list item's edge inset (1 or 0; no mark is 2; "row" is a last row's bottom);
  * - precedes: the follows mark of the holder right below, whose margin overlaps this one;
- * - plate-join, plate-cover, plate-reach: a selected parent and its flat children read as one plate.
+ * - plate-join, plate-cover, plate-reach, plate-end: a selected parent and its flat children read as one plate.
  *   Delete and copy take a parent's flat children with it, so they are under its plate too.
  */
 const markPlates = (list: Element, holders: HTMLElement[], levels: number[], marks: Array<string | null>, [from, to]: Range): void => {
@@ -242,9 +250,12 @@ const markPlates = (list: Element, holders: HTMLElement[], levels: number[], mar
     const covered = top && stateOfHolder(holder) === null;
     const flush = (element: HTMLElement): boolean => toolOf(element) === 'list';
     const reach = top ? (flush(holder) ? 0 : levels[index]) - (flush(root) ? 0 : levels[rootOf[index]]) : 0;
+    const endReach = top ? levels[index] - levels[rootOf[index]] : 0;
     const next = marks[index + 1] ?? null;
 
-    put(holder, PLATE_BOTTOM, join === 'end' ? bottoms[rootOf[index]] : bottoms[index]);
+    const bottom = join === 'end' ? bottoms[rootOf[index]] : bottoms[index];
+
+    put(holder, PLATE_BOTTOM, endsOnRow(holder, nextSiblings[index] === undefined, bottom, next) ? 'row' : bottom);
     put(holder, PRECEDES, next === 'parent' && PAGE_ROWS.has(toolOf(holders[index + 1]) ?? '') ? 'parent-page' : next);
     put(holder, PLATE_JOIN, join);
     const cover = covered ? stateOf[index] : null;
@@ -258,6 +269,7 @@ const markPlates = (list: Element, holders: HTMLElement[], levels: number[], mar
       }
     }
     put(holder, PLATE_REACH, reach > 0 ? String(Math.min(reach, MAX_NEST_OUT)) : null);
+    put(holder, PLATE_END, endReach > 0 ? String(Math.min(endReach, MAX_NEST_OUT)) : null);
     put(holder, PLATE_INDENT, top || stateOfHolder(holder) !== null ? listIndentOf(root) : null);
   });
 };

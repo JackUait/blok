@@ -755,6 +755,12 @@ export class CrossBlockSelection extends Module {
     }
 
     const target = event.target instanceof Element ? event.target : null;
+
+    // The block menu acts on the selected blocks, and its card is outside the toolbar.
+    if (target instanceof HTMLElement && this.Blok.BlockSettings.contains(target)) {
+      return;
+    }
+
     const toolPicksItems = event.shiftKey && target !== null && target.closest(`[${DATA_ATTR.selectionOwner}]`) !== null;
 
     /**

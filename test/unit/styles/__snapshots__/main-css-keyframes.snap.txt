@@ -1119,6 +1119,10 @@
   to { translate: 100000px 0 }
 }
 
+@keyframes blok-touch-card-lift {
+  from { transform: none }
+}
+
 @keyframes blok-video-burst {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7) }
   22% { opacity: 1; transform: translate(-50%, -50%) scale(1) }

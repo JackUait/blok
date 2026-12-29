@@ -223,4 +223,103 @@ describe('undo steps with an effect outside this document', () => {
     expect(await ids(first.instance)).toEqual(['a', 'b', 'c']);
     expect(first.yjs.topRedoToken()).not.toBe(first.token);
   });
+
+  // Notion r14 (block-drop-alt-onto-page): an Alt drop on a page copies into it and changes nothing here.
+  describe('a step that changed only the other document', () => {
+    const copyOut = async (): Promise<{ instance: TestEditor; yjs: YjsManager; undo: ReturnType<typeof vi.fn<() => Promise<OutsideResult>>>; redo: ReturnType<typeof vi.fn<() => Promise<OutsideResult>>> }> => {
+      const { instance, blockManager, yjs } = await boot();
+
+      await group(blockManager, yjs, () => {
+        instance.blocks.insert('paragraph', { text: 'C' }, undefined, 2, false, false, 'c');
+      });
+      const undo = vi.fn(() => Promise.resolve<OutsideResult>('applied'));
+      const redo = vi.fn(() => Promise.resolve<OutsideResult>('applied'));
+
+      yjs.markBlocksBefore(['a']);
+      yjs.recordOutsideStep({ undo, redo });
+
+      return { instance, yjs, undo, redo };
+    };
+
+    it('undoes and redoes the other document alone, in its place in the history', async () => {
+      const { instance, yjs, undo, redo } = await copyOut();
+
+      expect(yjs.canUndo()).toBe(true);
+      yjs.undo(true);
+      await settle();
+      expect(undo).toHaveBeenCalledTimes(1);
+      expect(await ids(instance)).toEqual(['a', 'b', 'c']);
+      expect(yjs.canRedo()).toBe(true);
+
+      yjs.redo();
+      await settle();
+      expect(redo).toHaveBeenCalledTimes(1);
+      expect(await ids(instance)).toEqual(['a', 'b', 'c']);
+
+      yjs.undo(true);
+      await settle();
+      yjs.undo(true);
+      await settle();
+      expect(undo).toHaveBeenCalledTimes(2);
+      expect(await ids(instance)).toEqual(['a', 'b']);
+
+      yjs.redo();
+      await settle();
+      expect(await ids(instance)).toEqual(['a', 'b', 'c']);
+      yjs.redo();
+      await settle();
+      expect(redo).toHaveBeenCalledTimes(2);
+    });
+
+    it('selects the original again on undo', async () => {
+      const { instance, yjs } = await copyOut();
+
+      yjs.undo(true);
+      await settle();
+
+      expect(holder?.querySelector('[data-blok-id="a"]')?.getAttribute('data-blok-selected')).toBe('true');
+      expect(await ids(instance)).toEqual(['a', 'b', 'c']);
+    });
+
+    it('can be undone when it is the only step', async () => {
+      const { yjs } = await boot();
+      const undo = vi.fn(() => Promise.resolve<OutsideResult>('applied'));
+
+      yjs.undo(true);
+      expect(yjs.canUndo()).toBe(false);
+      yjs.recordOutsideStep({ undo, redo: vi.fn(() => Promise.resolve<OutsideResult>('applied')) });
+      expect(yjs.canUndo()).toBe(true);
+      yjs.undo(true);
+      await settle();
+
+      expect(undo).toHaveBeenCalledTimes(1);
+      expect(yjs.canUndo()).toBe(false);
+    });
+
+    it('leaves the history when the other document cannot be written', async () => {
+      const { instance, yjs, undo } = await copyOut();
+
+      undo.mockImplementation(() => Promise.resolve<OutsideResult>('failed'));
+      yjs.undo(true);
+      await settle();
+      yjs.undo(true);
+      await settle();
+
+      expect(undo).toHaveBeenCalledTimes(1);
+      expect(await ids(instance)).toEqual(['a', 'b']);
+    });
+
+    it('drops the redo branch, as any new step', async () => {
+      const { instance, yjs } = await copyOut();
+
+      yjs.undo(true);
+      await settle();
+      yjs.undo(true);
+      await settle();
+      expect(await ids(instance)).toEqual(['a', 'b']);
+      yjs.recordOutsideStep({ undo: vi.fn(() => Promise.resolve<OutsideResult>('applied')), redo: vi.fn(() => Promise.resolve<OutsideResult>('applied')) });
+
+      expect(yjs.canRedo()).toBe(false);
+    });
+  });
 });

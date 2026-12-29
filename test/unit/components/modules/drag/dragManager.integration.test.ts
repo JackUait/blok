@@ -1228,7 +1228,15 @@ describe("DragManager - Component Integration", () => {
 
       expect(dragManager.isDragging).toBe(false);
 
+      const ghost = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-blok-testid="drag-preview"]');
+
       vi.advanceTimersByTime(1);
+      // Notion lifts the block at once: an opaque card at its place, before any move.
+      expect(ghost()?.style.display).toBe("block");
+      expect(ghost()?.style.opacity).toBe("1");
+      expect(ghost()).toHaveAttribute("data-blok-touch-card", "held");
+      expect(dragManager.isDragging).toBe(false);
+
       vi.mocked(document.elementFromPoint).mockReturnValue(blocks[2].holder);
       touch("touchmove", 50, 140, press);
 
@@ -1236,6 +1244,7 @@ describe("DragManager - Component Integration", () => {
       expect(blocks[2].holder).toHaveAttribute("data-drop-indicator");
       // Notion's ghost is fainter on a phone.
       expect(document.querySelector<HTMLElement>('[data-blok-testid="drag-preview"]')?.style.opacity).toBe("0.25");
+      expect(ghost()).toHaveAttribute("data-blok-touch-card", "moving");
 
       vi.mocked(modules.BlockSelection.clearSelection).mockClear();
       touch("touchend", 50, 140, press);
@@ -3126,7 +3135,7 @@ describe("DragManager - Component Integration", () => {
         document.dispatchEvent(createMouseEvent("mouseup"));
       });
 
-      it("ends a line inside a container 6px further in per level, as Notion's nested block box", () => {
+      it("ends a line inside a container where the target's own box ends, which is already 6px in", () => {
         const callout = createBlockStub({ id: "co", name: "callout", contentIds: ["c1", "c2"] });
         const c1 = createBlockStub({ id: "c1", parentId: "co" });
         const c2 = createBlockStub({ id: "c2", parentId: "co" });
@@ -3148,14 +3157,13 @@ describe("DragManager - Component Integration", () => {
         document.dispatchEvent(createMouseEvent("mousemove", { clientX: 200, clientY: 75 }));
 
         expect(c1.holder.getAttribute("data-drop-indicator")).toBe("bottom");
-        // Content ends 22px before the holder; one level in adds 6.
-        expect(c1.holder.style.getPropertyValue("--drop-indicator-side-right")).toBe("28px");
+        // Content ends 22px before the holder, its level's 6px included (main.css and the slot).
+        expect(c1.holder.style.getPropertyValue("--drop-indicator-side-right")).toBe("22px");
 
         document.dispatchEvent(createMouseEvent("mouseup"));
       });
 
-      // Notion r14: bullet > open toggle > child: the child line ends 12px in, two levels.
-      it("counts a container's own flat nesting in its children's line end", () => {
+      it("adds no step for a container's own flat nesting: the child's box already has it", () => {
         const bullet = createBlockStub({ id: "b1", name: "list" });
         const callout = createBlockStub({ id: "co", name: "callout", parentId: "b1", contentIds: ["c1", "c2"] });
         const c1 = createBlockStub({ id: "c1", parentId: "co" });
@@ -3179,13 +3187,12 @@ describe("DragManager - Component Integration", () => {
         document.dispatchEvent(createMouseEvent("mousemove", { clientX: 200, clientY: 75 }));
 
         expect(c1.holder.getAttribute("data-drop-indicator")).toBe("bottom");
-        // Content ends 22px before the holder; two levels in add 12.
-        expect(c1.holder.style.getPropertyValue("--drop-indicator-side-right")).toBe("34px");
+        expect(c1.holder.style.getPropertyValue("--drop-indicator-side-right")).toBe("22px");
 
         document.dispatchEvent(createMouseEvent("mouseup"));
       });
 
-      it("steps a right-to-left list item's line in on its left, the end of its line", () => {
+      it("ends a right-to-left list item's line on its left", () => {
         const callout = createBlockStub({ id: "co", name: "callout", contentIds: ["c1", "c2"] });
         const c1 = createBlockStub({ id: "c1", name: "list", parentId: "co", listDepth: 0 });
         const c2 = createBlockStub({ id: "c2", parentId: "co" });
@@ -3217,13 +3224,43 @@ describe("DragManager - Component Integration", () => {
         document.dispatchEvent(createMouseEvent("mousemove", { clientX: 370, clientY: 79 }));
 
         expect(c1.holder.getAttribute("data-drop-indicator")).toBe("bottom");
-        // The line ends on the left in RTL: the content starts 21px in, plus one level.
-        expect(c1.holder.style.getPropertyValue("--drop-indicator-side-left")).toBe("27px");
+        expect(c1.holder.style.getPropertyValue("--drop-indicator-side-left")).toBe("21px");
 
         document.dispatchEvent(createMouseEvent("mouseup"));
       });
 
-      it("ends the halo of a nested container 6px further in", () => {
+      it("ends a line shallower than its target 6px further out per level", () => {
+        const parent = createBlockStub({ id: "b1", name: "list", listDepth: 0 });
+        const child = createBlockStub({ id: "b1c", name: "list", parentId: "b1", listDepth: 1 });
+        const paragraph = createBlockStub({ id: "para" });
+        const end = createBlockStub({ id: "end" });
+
+        document.body.append(parent.holder, child.holder, end.holder);
+        child.holder.style.marginRight = "6px";
+        (parent.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 40));
+        (parent.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 40));
+        (child.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 40, 394, 40));
+        (child.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 40, 394, 40));
+        (end.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 80, 400, 40));
+
+        const { dragManager } = setup([paragraph, parent, child, end]);
+        const dragHandle = document.createElement("div");
+
+        dragManager.setupDragHandle(dragHandle, paragraph);
+        dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 300 }));
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 300 }));
+        vi.mocked(document.elementFromPoint).mockReturnValue(child.holder);
+        // Left of the nested line's start: the top level's line.
+        document.dispatchEvent(createMouseEvent("mousemove", { clientX: 2, clientY: 79 }));
+
+        expect(child.holder.getAttribute("data-drop-indicator")).toBe("bottom");
+        expect(child.holder.style.getPropertyValue("--drop-indicator-side-right")).toBe("-6px");
+
+        dragManager.cancelTracking();
+        [parent, child, end].forEach(block => block.holder.remove());
+      });
+
+      it("ends the halo of a nested container at its own box", () => {
         const outer = createBlockStub({ id: "out", name: "callout", contentIds: ["q"] });
         const quote = createBlockStub({ id: "q", name: "quote", parentId: "out", contentIds: ["c1"] });
         const c1 = createBlockStub({ id: "c1", parentId: "q" });
@@ -3248,8 +3285,7 @@ describe("DragManager - Component Integration", () => {
         document.dispatchEvent(createMouseEvent("mousemove", { clientX: 200, clientY: 75 }));
 
         expect(quote.holder).toHaveAttribute("data-blok-drop-parent");
-        // Content ends 10px before the holder; the quote is one level in.
-        expect(quote.holder.style.getPropertyValue("--drop-parent-right")).toBe("16px");
+        expect(quote.holder.style.getPropertyValue("--drop-parent-right")).toBe("10px");
 
         document.dispatchEvent(createMouseEvent("mouseup"));
       });
@@ -3407,8 +3443,8 @@ describe("DragManager - Component Integration", () => {
         nestHolders(toggle, [child]);
         (toggle.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 100));
         (toggle.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 100));
-        (child.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(32, 50, 368, 50));
-        (child.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(32, 50, 368, 50));
+        (child.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(32, 50, 362, 50));
+        (child.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(32, 50, 362, 50));
 
         const { dragManager } = setup([paragraph, toggle, child]);
         const dragHandle = document.createElement("div");
@@ -3420,7 +3456,8 @@ describe("DragManager - Component Integration", () => {
         document.dispatchEvent(createMouseEvent("mousemove", { clientX: 404, clientY: 95 }));
 
         expect(child.holder.getAttribute("data-drop-indicator")).toBe("right");
-        expect(child.holder.style.getPropertyValue("--drop-indicator-side-right")).toBe("6px");
+        // The child's box is 6px in already; the bar adds nothing to it.
+        expect(child.holder.style.getPropertyValue("--drop-indicator-side-right")).toBe("0px");
 
         // A side drop would build columns, which this harness does not mock.
         dragManager.cancelTracking();
@@ -3470,6 +3507,8 @@ describe("DragManager - Component Integration", () => {
         const paragraph = createBlockStub({ id: "para" });
 
         document.body.append(parent.holder, child.holder);
+        // A list row follows: the child's box ends 5px over its holder's bottom.
+        child.holder.style.setProperty("--_blok-plate-pull-bottom", "5px");
         (parent.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 30));
         (parent.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 30));
         (child.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 30, 400, 40));
@@ -3486,7 +3525,7 @@ describe("DragManager - Component Integration", () => {
 
         expect(parent.holder.getAttribute("data-drop-indicator")).toBe("right");
         expect(child.holder).not.toHaveAttribute("data-drop-indicator");
-        expect(parent.holder.style.getPropertyValue("--drop-indicator-side-bottom")).toBe("-40px");
+        expect(parent.holder.style.getPropertyValue("--drop-indicator-side-bottom")).toBe("-35px");
 
         dragManager.cancelTracking();
         parent.holder.remove();
@@ -5219,7 +5258,7 @@ describe("DragManager - Component Integration", () => {
       // The removal makes the step: before it the top is an older one.
       Object.assign(setup.modules.YjsManager, { topUndoToken: vi.fn(() => (removed.any ? token : undefined)), bindOutsideStep });
       Object.assign(setup.modules, {
-        Saver: { save },
+        Saver: { save, blocksForHost: (list: unknown) => list },
         ReadOnly: { isEnabled: false },
       });
       document.body.appendChild(setup.wrapper);
@@ -5472,7 +5511,58 @@ describe("DragManager - Component Integration", () => {
       expect(removeBlock).not.toHaveBeenCalled();
     });
 
-    it("offers no page with Alt held: a copy into another page is not Notion-measured", async () => {
+    // Notion r14 (block-drop-alt-onto-page): the plate stays, the copy goes to the page, nothing is selected here.
+    it.each(["page", "page-link"] as const)("copies the block into the page with new ids on an Alt drop on a %s", async (target) => {
+      const store = { blocks: [{ id: "old", type: "paragraph", data: { text: "Old" } }] };
+      const saveDocument = vi.fn((_id: string, data: typeof store) => {
+        store.blocks = data.blocks;
+
+        return Promise.resolve();
+      });
+      const settings = { loadDocument: vi.fn(() => ({ ...store })), saveDocument };
+      const { crumbBlock, removeBlock, modules, bindOutsideStep, blocks } = crumbSetup(settings, undefined, target);
+      const recordOutsideStep = vi.fn();
+      const markBlocksBefore = vi.fn();
+
+      Object.assign(modules.YjsManager, { recordOutsideStep, markBlocksBefore });
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 223, altKey: true }));
+      expect(crumbBlock.holder).toHaveAttribute("data-drop-indicator", "into");
+
+      vi.mocked(modules.BlockSelection.selectBlock).mockClear();
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 223, altKey: true }));
+      await vi.runAllTimersAsync();
+
+      expect(store.blocks).toHaveLength(2);
+      expect(store.blocks[1]).toMatchObject({ type: "paragraph", data: { text: "Alpha" } });
+      expect(store.blocks[1].id).not.toBe(blocks[0].id);
+      expect(removeBlock).not.toHaveBeenCalled();
+      expect(bindOutsideStep).not.toHaveBeenCalled();
+      expect(modules.BlockSelection.selectBlock).not.toHaveBeenCalled();
+      expect(markBlocksBefore).toHaveBeenCalledWith([blocks[0].id]);
+
+      const effects = recordOutsideStep.mock.calls[0][0] as { undo: () => Promise<string>; redo: () => Promise<string> };
+      const copyId = store.blocks[1].id;
+
+      await expect(effects.undo()).resolves.toBe("applied");
+      expect(store.blocks.map((block) => block.id)).toEqual(["old"]);
+      await expect(effects.redo()).resolves.toBe("applied");
+      expect(store.blocks.map((block) => block.id)).toEqual(["old", copyId]);
+    });
+
+    it("makes no undo step when the page cannot take the copy", async () => {
+      const { modules, removeBlock } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument: vi.fn(() => Promise.reject(new Error("offline"))) }, undefined, "page");
+      const recordOutsideStep = vi.fn();
+
+      Object.assign(modules.YjsManager, { recordOutsideStep, markBlocksBefore: vi.fn() });
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 223, altKey: true }));
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 223, altKey: true }));
+      await vi.runAllTimersAsync();
+
+      expect(recordOutsideStep).not.toHaveBeenCalled();
+      expect(removeBlock).not.toHaveBeenCalled();
+    });
+
+    it("offers no crumb with Alt held: a copy onto a crumb is not Notion-measured", async () => {
       const saveDocument = vi.fn();
       const { crumb, removeBlock } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument });
 

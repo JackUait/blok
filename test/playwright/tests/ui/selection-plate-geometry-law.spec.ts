@@ -16,6 +16,7 @@ declare global {
  * The selection plate's box, as Notion draws its halo (CLAUDE.md "Block selection paint law"):
  * - the holder box 2px in on top and bottom, the content box 4px out on each side (6px past the text, which sits 2px in);
  * - a list item or toggle edge: 1px by a list sibling, else 0px under a list parent, else 2px;
+ * - a list item that ends a list item or toggle: its bottom sits on its row, as Notion's 29px row box does;
  * - where a holder's margin pulls it over the one above, both plates stop at the middle;
  * - a selected parent and its flat children are one plate: the pieces meet, square there,
  *   and every piece spans the parent's column;
@@ -195,6 +196,24 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
     }
 
     return isList(treeParent(holder)) ? 0 : 2;
+  };
+
+  /**
+   * The space under a row that ends a list item or toggle: Notion's box ends on the row.
+   * It is half of what two list rows close up by.
+   */
+  const roomUnderLastRow = (holder: HTMLElement, root: HTMLElement, overlap: number): number => {
+    const isLast = treeSibling(holder, 'nextElementSibling') === null && overlap === 0;
+
+    if (toolOf(holder) !== 'list' || !isLast || inset(root, treeSibling(root, 'nextElementSibling')) !== 0) {
+      return 0;
+    }
+    const style = getComputedStyle(holder);
+    const gap = (name: string): number => px(style.getPropertyValue(`--blok-gap-${name}`));
+    // The space its parents add after it is in its holder too, and only a joined plate covers it.
+    const nestOut = holder === root ? Number(holder.getAttribute('data-blok-nest-out') ?? 0) * gap('nested') : 0;
+
+    return (gap('list-above') + gap('list-below') - gap('list-row')) / 2 + nestOut;
   };
 
   /** The visible grid of a table, as the matrix spec measures it. */
@@ -417,7 +436,7 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
     // A page row's plate is its 28px row with 4px around it (Notion), up to the middle of an overlap.
     const pageRow = [ 'page', 'page-link' ].includes(toolOf(holder)) ? content.querySelector('a')?.getBoundingClientRect() ?? null : null;
     const top = h.top + overlapTop / 2 + (joinedTop ? 0 : inset(holder, treeSibling(holder, 'previousElementSibling')));
-    const bottom = h.bottom - overlapBottom / 2 - (joinedBottom ? 0 : inset(root, treeSibling(root, 'nextElementSibling')));
+    const bottom = h.bottom - overlapBottom / 2 - (joinedBottom ? 0 : inset(root, treeSibling(root, 'nextElementSibling')) + roomUnderLastRow(holder, root, overlapBottom));
     const expected = grid !== null
       ? { top: grid.top, bottom: grid.bottom, left: grid.left, right: grid.right }
       : {

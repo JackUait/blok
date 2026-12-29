@@ -28,6 +28,7 @@ import { getPlaceholderClasses, setupPlaceholder } from '../../components/utils/
 import { twMerge } from '../../components/utils/tw';
 import { stripFakeBackgroundElements } from '../../components/utils/html';
 import { HEADER_BASE_CLASSES, HEADER_LEVEL_CLASSES, HEADER_READ_ONLY_TOGGLE_CLASS, HEADER_TOGGLEABLE_INDENT_CLASS } from '../../shared/tool-classes/header';
+import { TOGGLE_CHILDREN_CLASSES } from '../../shared/tool-classes/toggle';
 import { applyBlockColor, buildBlockColorTunes, type BlockColorData } from '../../components/shared/block-color';
 import { PASTE_FILL_ATTR, readPasteFill } from '../../components/modules/paste/paste-fill';
 import { normalizeHeadingAnchor } from '../../shared/heading-anchor';
@@ -1078,7 +1079,7 @@ export class Header implements BlockTool {
     wrapper.appendChild(bodyPlaceholder);
 
     const childContainer = document.createElement('div');
-    childContainer.className = 'ps-8';
+    childContainer.className = TOGGLE_CHILDREN_CLASSES.join(' ');
     childContainer.setAttribute(TOGGLE_ATTR.toggleChildren, '');
     childContainer.setAttribute(DATA_ATTR.nestedBlocks, '');
     // Block DOM mutations inside the children container from triggering the header tool's

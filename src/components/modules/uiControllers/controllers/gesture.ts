@@ -16,6 +16,9 @@ const PASSIVE_KEYS = new Set([
 /** Named keys that edit text; see `isEditKey`. */
 const EDIT_KEYS = new Set(['Tab', 'Enter', 'Backspace', 'Delete']);
 
+/** What any edit of a person starts with. `input` alone comes from extensions, `click` alone from assistive tools. */
+const EDIT_STARTS = ['keydown', 'beforeinput', 'pointerdown', 'click', 'paste', 'cut', 'drop', 'compositionstart', 'input'];
+
 /** Input types that continue a typing run; `historyUndo`/`historyRedo` are left to the keyboard router. */
 const TYPING_INPUT_TYPES = new Set(['insertText', 'insertReplacementText', 'insertLineBreak', 'deleteContentBackward', 'deleteContentForward']);
 const IGNORED_INPUT_TYPES = new Set(['insertCompositionText', 'historyUndo', 'historyRedo']);
@@ -45,6 +48,16 @@ export class GestureController extends Controller {
 
   /** Whether a drop on this editor opened a step in the current task. */
   private dropOpen = false;
+
+  /** Never add a check for a kind of edit here: one it misses is no undo step in the frame after an undo. */
+  private readonly editStartHandler = (event: Event): void => {
+    if (event instanceof KeyboardEvent && PASSIVE_KEYS.has(event.key ?? '')) {
+      return;
+    }
+    if (this.owns(event) || this.inBlockMenu(event.target) || (event instanceof KeyboardEvent && this.ownsNavigationKey(event)) || this.isToolboxOpen()) {
+      this.Blok.BlockManager.noteUserAct(event.target);
+    }
+  };
 
   private readonly keydownHandler = (event: Event): void => {
     if (!(event instanceof KeyboardEvent) || event.isComposing || this.menuHoldsStep() || !(this.owns(event) || this.ownsNavigationKey(event) || this.ownsMenuPick(event))) {
@@ -164,6 +177,7 @@ export class GestureController extends Controller {
   public override enable(): void {
     const on = this.readOnlyMutableListeners.on;
 
+    EDIT_STARTS.forEach((type) => on(window, type, this.editStartHandler, true));
     on(window, 'keydown', this.keydownHandler, true);
     on(window, 'beforeinput', this.beforeinputHandler, true);
     on(window, 'pointerdown', this.pointerdownHandler, true);

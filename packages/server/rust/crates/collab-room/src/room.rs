@@ -619,11 +619,7 @@ impl Room {
         self.recheck_access_locked(&mut st, caller).await
     }
 
-    async fn recheck_access_locked(
-        &self,
-        st: &mut State,
-        caller: &Token,
-    ) -> Result<usize, Error> {
+    async fn recheck_access_locked(&self, st: &mut State, caller: &Token) -> Result<usize, Error> {
         let mut expelled = 0;
         if st.phase != Phase::Ready {
             return Ok(0);

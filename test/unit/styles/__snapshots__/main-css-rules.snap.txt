@@ -27561,6 +27561,19 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   box-sizing: border-box;
 }
 
+[data-blok-database-timeline-table-row][data-blok-database-row-selected] {
+  background-image: none;
+}
+
+[data-blok-database-timeline-table-row][data-blok-database-row-selected]::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: var(--blok-radius-control);
+  background-color: var(--blok-fill-strong-overlay);
+  pointer-events: none;
+}
+
 [data-blok-database-timeline-table-row] > :not([data-blok-database-timeline-table-row-gutter]) {
   min-inline-size: 0;
   overflow: hidden;
@@ -27982,6 +27995,10 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   outline: 2px solid var(--blok-blue-line-focus);
 }
 
+[data-blok-database-timeline-bar][data-ring-held]:focus-visible {
+  outline: none;
+}
+
 [data-blok-database-timeline][data-zoom="quarter"] [data-blok-database-timeline-bar], [data-blok-database-timeline][data-zoom="year"] [data-blok-database-timeline-bar], [data-blok-database-timeline][data-zoom="5_years"] [data-blok-database-timeline-bar] {
   padding-inline-end: 0;
 }
@@ -28006,6 +28023,10 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
+[data-blok-database-timeline][data-dragging="move"] [data-blok-database-timeline-bar][data-dragging]::before, [data-resting] [data-blok-database-timeline-bar]:hover::before {
+  background-color: transparent;
+}
+
 [data-blok-database-timeline-row][data-blok-database-row-selected] {
   background-image: none;
 }
@@ -28028,6 +28049,10 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 [data-blok-database-timeline-row][data-blok-database-row-selected] [data-blok-database-timeline-bar]::after {
   opacity: 1;
   transition: none;
+}
+
+[data-blok-database-timeline][data-dragging="move"] [data-blok-database-timeline-bar][data-dragging]::after {
+  opacity: 0;
 }
 
 [data-blok-database-timeline-bar][data-dragging] {
@@ -31077,6 +31102,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   block-size: 10px;
   translate: 0 -50%;
   border-radius: 50%;
+  --_blok-database-link-ink: var(--blok-icon-faint);
   opacity: 0;
   cursor: pointer;
   transition: opacity 0.2s ease-out;
@@ -31085,6 +31111,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 [data-blok-database-timeline-bar]:hover [data-blok-database-timeline-link-handle] {
   opacity: 1;
   transition: none;
+}
+
+[data-resting] [data-blok-database-timeline-bar]:hover [data-blok-database-timeline-link-handle] {
+  opacity: 0;
 }
 
 [data-blok-item-name^="database-timeline-zoom-"] {
@@ -31108,7 +31138,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   inset-inline-end: 100%;
   inline-size: 7px;
   translate: 0 -50%;
-  border-block-start: 2px solid var(--blok-icon-faint);
+  border-block-start: 2px solid var(--_blok-database-link-ink);
   pointer-events: none;
 }
 
@@ -31121,7 +31151,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   inline-size: 8px;
   block-size: 8px;
   translate: 0 -50%;
-  border: 2px solid var(--blok-icon-faint);
+  border: 2px solid var(--_blok-database-link-ink);
   border-radius: 50%;
   background-color: var(--blok-fill-page);
   pointer-events: none;
@@ -31140,7 +31170,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  border: 2px solid var(--blok-icon-faint);
+  border: 2px solid var(--_blok-database-link-ink);
   background-color: var(--blok-popover-fill);
 }
 
@@ -31148,7 +31178,11 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   display: block;
   inline-size: 6px;
   block-size: 6px;
-  color: var(--blok-icon-faint);
+  color: var(--_blok-database-link-ink);
+}
+
+[data-blok-database-timeline-link-handle][data-linked] {
+  --_blok-database-link-ink: var(--blok-yellow-line-accent);
 }
 
 [data-blok-database-timeline-bar][data-link-target]::before {
@@ -31167,8 +31201,12 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 [data-blok-database-timeline-link-preview] path {
   fill: none;
-  stroke: var(--blok-yellow-line-accent);
+  stroke: var(--blok-icon-faint);
   stroke-width: 1.5;
+}
+
+[data-blok-database-timeline-link-preview][data-target] path {
+  stroke: var(--blok-yellow-line-accent);
 }
 
 [data-blok-database-timeline][data-dragging="link"] {

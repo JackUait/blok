@@ -1,13 +1,10 @@
-/**
- * Marks `host` `data-resting` until the next pointer move. After a drop Notion shows no hover
- * controls under the still pointer. A drop redraws the list, so the mark sits on a host that stays.
- */
-export const restUntilPointerMoves = (host: HTMLElement | null): void => {
-  // Already resting: its pointermove listener is still waiting.
-  if (host === null || host.hasAttribute('data-resting')) return;
-  host.setAttribute('data-resting', '');
-  document.addEventListener('pointermove', () => host.removeAttribute('data-resting'), { once: true, capture: true });
-};
+import { restUntilPointerMoves } from '../../components/utils/rest-until-pointer-moves';
+
+export { restUntilPointerMoves };
+
+/** Rests the whole view `el` is drawn in. A drop redraws the view, so the mark sits on the container the tool keeps. */
+export const restView = (el: HTMLElement | null): void =>
+  restUntilPointerMoves(el?.closest<HTMLElement>('[data-blok-database-board-container]') ?? el);
 
 /**
  * Keeps a dragged card's hover fill until the next press, wherever the pointer goes: Notion does so after

@@ -10981,8 +10981,8 @@ export class DatabaseTool implements BlockTool {
   private handleViewRowDrop(result: TableRowDropResult): boolean {
     if (this.sortsShown(this.shownView()).length > 0) {
       this.onSortedRowDrop(result);
-      // r19: Notion's gallery card is selected while the question is open (a sorted timeline was not measured).
-      if (this.view instanceof DatabaseGalleryView) this.landRow(result.rowId);
+      // r19: Notion's gallery card or timeline row is selected while the question is open.
+      if (this.view instanceof DatabaseGalleryView || this.view instanceof DatabaseTimelineView) this.landRow(result.rowId);
 
       return false;
     }

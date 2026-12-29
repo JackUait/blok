@@ -143,14 +143,22 @@ func (s *Server) openLive(ctx context.Context, documentID string, write bool, wh
 	}
 	live := &liveSession{server: s, room: room, documentID: documentID, write: write, readOnly: !write,
 		actorID: actor.ID, name: who.presenceName, color: presenceColor(actor.ID), onBehalfOf: onBehalfOf,
-		unacked: map[int][]string{}, undo: yjs.NewUndoManager(room.doc), undoDoc: room.doc}
+		unacked: map[int][]string{}}
+	live.start()
+	return live, nil
+}
+
+// start tracks the room's doc and announces the agent. The room already
+// applies other people's updates, so its doc is only touched with mu held.
+func (l *liveSession) start() {
+	room := l.room
 	room.mu.Lock()
+	defer room.mu.Unlock()
+	l.undo, l.undoDoc = yjs.NewUndoManager(room.doc), room.doc
 	// l<n> counts updates from the session's start, not the first sync.
 	room.count = 0
-	room.setAwarenessField("user", map[string]string{"name": live.name, "color": live.color, "id": actor.ID})
-	room.setAwarenessField("agent", map[string]string{"via": "mcp", "onBehalfOf": onBehalfOf})
-	room.mu.Unlock()
-	return live, nil
+	room.setAwarenessField("user", map[string]string{"name": l.name, "color": l.color, "id": l.actorID})
+	room.setAwarenessField("agent", map[string]string{"via": "mcp", "onBehalfOf": l.onBehalfOf})
 }
 
 // roomError answers a terminal room through mcpRoomError.

@@ -99,13 +99,16 @@ export const animateColumnWidths = (params: {
   const container = holders[0].parentElement;
 
   // The old columns start wider than they end, so the row briefly overflows.
-  // Pin its settled height and clip it, so nothing below moves.
+  // Pin its settled height and clip it, so nothing below moves. On one line: a
+  // row that wraps would drop its last column under the first.
   const settledHeight = container?.getBoundingClientRect().height ?? 0;
 
   if (container !== null && container !== undefined && settledHeight > 0) {
     container.style.height = `${settledHeight}px`;
     container.style.overflow = 'hidden';
   }
+
+  container?.style.setProperty('flex-wrap', 'nowrap');
 
   holders.forEach((holder, index) => {
     const el = holder;
@@ -140,6 +143,7 @@ export const animateColumnWidths = (params: {
     });
     container?.style.removeProperty('height');
     container?.style.removeProperty('overflow');
+    container?.style.removeProperty('flex-wrap');
     container?.removeAttribute(COLUMN_DROP_ANIMATING_ATTR);
   });
 };

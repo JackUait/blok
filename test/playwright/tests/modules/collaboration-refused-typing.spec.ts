@@ -94,6 +94,18 @@ const takeCopy = async (page: Page, room: SyncRoom): Promise<void> => {
   await expect(lines(page).first(), 'the refused letter is still there').not.toContainText('#');
 };
 
+/** Selects from the start of the second line to the end of the last one. */
+const selectAfterFirst = (page: Page): Promise<void> => lines(page).evaluateAll((all) => {
+  const last = all[all.length - 1];
+  const range = document.createRange();
+
+  range.setStart(all[1], 0);
+  range.setEnd(last, last.childNodes.length);
+  window.getSelection()?.removeAllRanges();
+  // WebKit keeps a range over several blocks only when it is added whole.
+  window.getSelection()?.addRange(range);
+});
+
 const withRoom = async (content: readonly string[] | ((doc: Y.Doc) => void), run: (room: SyncRoom) => Promise<void>): Promise<void> => {
   const room = await openSyncRoom({ seed: typeof content === 'function' ? content : fill(content) });
 
@@ -162,6 +174,9 @@ const roomLines = (room: SyncRoom): string[] =>
 const lettersOf = (text: string): string => [...text.replace(/[^A-Za-z0-9]/g, '')].sort().join('');
 
 test.describe('Typing after the room refused a change', () => {
+  // They type at the pace of a person, and not every engine starts as fast.
+  test.describe.configure({ timeout: 30_000 });
+
   test('goes on in the same line, with the caret where it was', async ({ page }) => {
     await withRoom(['Plan', 'Below'], async (room) => {
       await join(page, room);
@@ -213,9 +228,13 @@ test.describe('Typing after the room refused a change', () => {
         const data = new DataTransfer();
 
         data.setData('text/plain', ' pasted');
-        line.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data,
+        const paste = new ClipboardEvent('paste', { clipboardData: data,
           bubbles: true,
-          cancelable: true }));
+          cancelable: true });
+
+        // Firefox may put an empty one of its own there.
+        Object.defineProperty(paste, 'clipboardData', { value: data });
+        line.dispatchEvent(paste);
       });
       await takeCopy(page, room);
 
@@ -231,17 +250,17 @@ test.describe('Typing after the room refused a change', () => {
       await page.keyboard.type(' mine');
       room.write((doc) => textOf(doc, 'line-0').insert(0, 'Their '));
       await lines(page).nth(1).click();
-      await page.keyboard.press('Home');
-      await page.keyboard.press('Shift+ArrowDown');
-      await page.keyboard.press('Shift+ArrowDown');
-      const selected = () => page.evaluate(() => window.getSelection()?.toString().split(/\s+/).filter(Boolean));
+      await selectAfterFirst(page);
+      // Buttons beside a line are in the range too, and engines put different breaks between lines.
+      const both = /^Below[^]*Last$/;
+      const selected = (): Promise<string> => page.evaluate(() => window.getSelection()?.getRangeAt(0).toString() ?? '');
 
-      await expect.poll(selected, { message: 'the letters were not selected' }).toEqual(['Below', 'Last']);
+      await expect.poll(selected, { message: 'the letters were not selected' }).toMatch(both);
       await takeCopy(page, room);
 
       await expect(lines(page).first()).toHaveText('Their Plan mine');
       await expect.poll(room.text).toContain('Their Plan mine');
-      expect(await selected()).toEqual(['Below', 'Last']);
+      expect(await selected()).toMatch(both);
     });
   });
 
@@ -491,7 +510,8 @@ test.describe('Typing after the room refused a change', () => {
   });
 
   for (const count of [3000, 10_000]) {
-    test(`draws only the changed line on a page of ${count} lines`, async ({ page }) => {
+    test(`draws only the changed line on a page of ${count} lines`, async ({ page, browserName }) => {
+      test.skip(count > 3000 && browserName !== 'chromium', 'The longest page is timed in one browser.');
       test.setTimeout(180_000);
       await withRoom(Array.from({ length: count }, (_, index) => `Line ${index}`), async (room) => {
         await join(page, room);

@@ -13021,12 +13021,12 @@ button[data-blok-database-table-group-count]:hover {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
-/* notion-motion.md Round 45 §1: Notion's settings panels stop at 80% of the window (573.6 at 717). */
 /* It takes the focus itself only while a row drags or in a sheet, never as a Tab stop. */
 [data-blok-database-panel]:focus-visible {
   outline: none;
 }
 
+/* notion-motion.md Round 45 §1: Notion's settings panels stop at 80% of the window (573.6 at 717). */
 [data-blok-database-panel] {
   display: flex;
   flex-direction: column;
@@ -17682,8 +17682,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
-/* Notion moves a bar on its plain fill, and shows no hover fill under the still pointer after a drop. */
-[data-blok-database-timeline][data-dragging="move"] [data-blok-database-timeline-bar][data-dragging]::before,
+/* Notion moves and stretches a bar on its plain fill, and shows no hover fill under the still pointer after a drop. */
+[data-blok-database-timeline]:is([data-dragging="move"], [data-dragging="start"], [data-dragging="end"]) [data-blok-database-timeline-bar][data-dragging]::before,
 [data-resting] [data-blok-database-timeline-bar]:hover::before {
   background-color: transparent;
 }

@@ -28070,7 +28070,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
-[data-blok-database-timeline][data-dragging="move"] [data-blok-database-timeline-bar][data-dragging]::before, [data-resting] [data-blok-database-timeline-bar]:hover::before {
+[data-blok-database-timeline]:is([data-dragging="move"], [data-dragging="start"], [data-dragging="end"]) [data-blok-database-timeline-bar][data-dragging]::before, [data-resting] [data-blok-database-timeline-bar]:hover::before {
   background-color: transparent;
 }
 

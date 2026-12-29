@@ -419,9 +419,14 @@ describe('calendar event drag paints (shots/notion db-calendar-event-move-day, -
 describe('timeline bar drag paints (shots/notion db-timeline-bar-move, -multi-bar-move, -bar-escape)', () => {
   const moving = '[data-blok-database-timeline][data-dragging="move"] [data-blok-database-timeline-bar][data-dragging]';
 
-  it('moves every bar on its plain fill, with no hover fill and no pick halo', () => {
-    expect(ruleBody(database, `${moving}::before`)).toContain('background-color: transparent');
+  it('moves every bar with no pick halo', () => {
     expect(ruleBody(database, `${moving}::after`)).toContain('opacity: 0');
+  });
+
+  it('shows no hover fill while an edge stretches the bar', () => {
+    const stretched = '[data-blok-database-timeline]:is([data-dragging="move"], [data-dragging="start"], [data-dragging="end"]) [data-blok-database-timeline-bar][data-dragging]::before';
+
+    expect(ruleBody(database, stretched)).toContain('background-color: transparent');
   });
 
   it('shows no hover fill and no link handle under the still pointer after a drop', () => {

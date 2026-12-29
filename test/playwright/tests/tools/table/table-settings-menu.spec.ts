@@ -89,8 +89,8 @@ const openTableSettings = async (page: Page): Promise<void> => {
   const cell = page.locator(CELL_SELECTOR).first();
 
   await cell.click();
-  // The switches leave the menu open, so this click only closes it, and the handle waits for the pointer to move.
-  await cell.hover({ position: { x: 12, y: 12 } });
+  // The click closes an open menu, and the ⋮⋮ then stays hidden until the pointer moves.
+  await cell.hover({ position: { x: 5, y: 5 } });
   await page.locator(SETTINGS_BUTTON_SELECTOR).click();
   await expect(page.locator('[data-blok-item-name="table-fit-to-page-width"]')).toBeVisible();
 };

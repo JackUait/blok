@@ -12,6 +12,8 @@ import type { API, BlockAPI, BlockTool, BlockToolConstructorOptions, BlockToolDa
 import type { AgentRun } from '../../../types/api';
 import type { BlockReplayCapture, DatabaseRowNotMovedPayload } from '../../../types/events/editor-events';
 import { ChangeBatch } from '../../components/events/ChangeBatch';
+import { BlocksLeave, type BlocksLeavePayload } from '../../components/events/BlocksLeave';
+import { CellTyping, type CellTypingPayload } from '../../components/events/CellTyping';
 import { HistoryDraftsCommit, type HistoryDraftsCommitPayload } from '../../components/events/HistoryDraftsCommit';
 import type { HistoryDraft, HistoryStep } from '../../../types/api/history';
 import type { AutofillSettings, ButtonAction, ButtonCallbackAction, ButtonSendNotificationAction, DatabaseAdapter, DatabaseData, DatabaseIcon, FilterConfig, DatabaseSavedAutomations, DatabaseConfig, DatabaseFormSubmission, DatabasePerson, DatabaseRow, DatabaseRowData, DatabaseRowMeta, OpenPagesIn, FormSettings, PropertyDefinition, PropertySettingsV2, PropertyType, DatabaseSourceRef, DatabaseLinkedSourceSnapshot, RelationRole, RelationSettings, TemplateRepeat, ViewType, SelectOption, DatabaseViewConfig, DeletedPropertyDefinition, PropertyValue, DatabasePermissionAction, DashboardWidget, DashboardRow, PageVisibility, DatabaseBacklink, DateReminderOffset, DependencySettings, DatabaseMapLngLat, PlaceValue, LoadLimit, ViewCalculation } from './types';
@@ -171,7 +173,7 @@ import { DatabaseFileDrop } from './database-file-drop';
 import type { FileDropPlace } from './database-file-drop';
 import type { MenuConfigItem } from '../../../types/tools/menu-config';
 import { databasePageHost, movedDatabases, rowMoveHost, subtreeOf } from '../page/database-page-move';
-import { catchUp, discardPage } from '../page/turn-into-page';
+import { catchUp, discardPage, isTypedIn } from '../page/turn-into-page';
 import type { PageConfig, PageRow, PageRowComment } from '../page/types';
 import type { DatabaseCommentData } from '../../../types/tools/database-comment';
 import type { PagePicker } from '../page/page-picker';
@@ -949,7 +951,7 @@ export class DatabaseTool implements BlockTool {
   private cardDragFromSubGroup: string | null = null;
   private cardCellEditor: CellEditorHandle | null = null;
   /** Every cell editor open over this database's rows, on any surface. Filled by `openCellEditor` via `cellContext()`. */
-  private readonly openCellEditors = new Set<CellEditorHandle>();
+  private readonly openCellEditors = new Map<CellEditorHandle, HTMLElement>();
   private columnDrag: DatabaseColumnDrag | null = null;
   private columnControls: DatabaseColumnControls | null = null;
   private listRowDrag: DatabaseListRowDrag | null = null;
@@ -1160,6 +1162,7 @@ export class DatabaseTool implements BlockTool {
     this.api.events.on(ChangeBatch, this.handleChangeBatch);
     this.api.events.on('block replayed', this.handleBlockReplayed);
     this.api.events.on(HistoryDraftsCommit, this.commitDraftsBeforeHistory);
+    this.api.events.on(BlocksLeave, this.keepTypedIn);
     this.api.events.on(DATABASE_RENDERED_EVENT, this.handleDatabaseRendered);
     this.api.events.on(DATABASE_GONE_EVENT, this.handleDatabaseGone);
     this.api.events.on('block changed', this.handleBodyEdit);
@@ -3306,7 +3309,7 @@ export class DatabaseTool implements BlockTool {
       const now = this.withoutEditStamp(await this.readAsPage());
 
       // save() does not see what is typed in an open editor, and it goes away with the database.
-      if (this.openDrafts().length > 0) throw new Error(`Database ${id} is being edited`);
+      if (isTypedIn(this.api, [id, ...now.blocks.flatMap((block) => block.id ?? [])])) throw new Error(`Database ${id} is being edited`);
 
       return now;
     };
@@ -3607,6 +3610,8 @@ export class DatabaseTool implements BlockTool {
     this.api.events.off(ChangeBatch, this.handleChangeBatch);
     this.api.events.off('block replayed', this.handleBlockReplayed);
     this.api.events.off(HistoryDraftsCommit, this.commitDraftsBeforeHistory);
+    this.api.events.off(BlocksLeave, this.keepTypedIn);
+    this.noteTyping(null);
     this.api.events.off('block changed', this.handleBodyEdit);
     this.api.events.off('block changed', this.handleBodyShape);
     this.api.events.off('block changed', this.handleAgentRowWrite);
@@ -4032,9 +4037,40 @@ export class DatabaseTool implements BlockTool {
     commit(() => drafts.forEach((write) => write()));
   };
 
+  /** The row an open cell editor belongs to. Undefined when it covers something outside the rows. */
+  private rowOfEditor(anchor: HTMLElement): string | undefined {
+    return anchor.closest('[data-row-id]')?.getAttribute('data-row-id') ?? this.cardDrawer?.openRowId ?? undefined;
+  }
+
+  private typingNoted = false;
+
+  private readonly noteTyping = (anchor: HTMLElement | null): void => {
+    if (anchor === null && !this.typingNoted) return;
+    this.typingNoted = anchor !== null;
+    const payload: CellTypingPayload = { blockIds: anchor === null ? null : [this.block.id, this.rowOfEditor(anchor) ?? this.dataId] };
+
+    this.api.events.emit(CellTyping, payload);
+  };
+
+  /** Blocks are about to leave for a page: an open editor over one of them holds text the page lacks. */
+  private readonly keepTypedIn = ({ leaves, keep }: BlocksLeavePayload): void => {
+    if (this.destroyed) return;
+    // A linked view takes its open editors with it, though the rows stay with their source.
+    const whole = leaves(this.block.id) || leaves(this.dataId);
+    const inCell = [...this.openCellEditors].some(([editor, anchor]) => {
+      if (!editor.isOpen) return false;
+      const rowId = this.rowOfEditor(anchor);
+
+      // An editor for several rows may sit outside all of them.
+      return whole || (rowId === undefined ? this.model.getOrderedRows().some(({ id }) => leaves(id)) : leaves(rowId));
+    });
+
+    if (inCell || (this.viewControls?.typingRunOpen === true && leaves(this.block.id))) keep();
+  };
+
   /** One call for each open editor, which may hold text the document lacks: it writes the text and closes the editor. */
   private openDrafts(): Array<() => void> {
-    const editors = [...this.openCellEditors].filter((editor) => editor.isOpen).map((editor) => () => editor.close());
+    const editors = [...this.openCellEditors.keys()].filter((editor) => editor.isOpen).map((editor) => () => editor.close());
     const controls = this.viewControls;
 
     return controls?.typingRunOpen === true ? [...editors, () => controls.endTypingRun()] : editors;
@@ -4051,7 +4087,7 @@ export class DatabaseTool implements BlockTool {
       this.destroyed || (capture.origin !== 'undo' && capture.origin !== 'redo') ||
       (capture.blockId !== this.block.id && capture.blockId !== this.dataId && this.model.getRow(capture.blockId) === undefined)
     ) return;
-    const open = [...this.openCellEditors];
+    const open = [...this.openCellEditors.keys()];
 
     this.openCellEditors.clear();
     open.forEach((editor) => editor.cancel());
@@ -14855,6 +14891,7 @@ export class DatabaseTool implements BlockTool {
 
     return {
       openEditors: this.openCellEditors,
+      onTyping: this.noteTyping,
       valueProperty: (property) => this.computedValues.valueProperty(property),
       formulaProblem: (property, rowId) => this.computedValues.problem(rowId, property),
       relationTitle: (property, rowId) => this.relatedTitle(property, rowId),
@@ -15507,9 +15544,10 @@ export class DatabaseTool implements BlockTool {
     const current = await this.pageCaughtUp({ rowId, pageId, config, known: content });
     // The save and the host were async: the row or the slot's block may be gone, or the database locked or closed.
     const gone = this.destroyed || this.readOnly || this.model.getRow(rowId) === undefined || slotGone();
+    const typedIn = !gone && isTypedIn(this.api, [rowId, ...content.body.flatMap(({ id }) => id ?? [])]);
     const commented = !gone && !hadComments && config.keepsRowComments !== true && this.rowHasComments(rowId);
 
-    if (!gone && !commented && current) return { pageId, content };
+    if (!gone && !commented && !typedIn && current) return { pageId, content };
     await discardPage(config, pageId);
     if (!gone) this.rowNotMoved(rowId, commented ? 'comments' : 'changed');
 

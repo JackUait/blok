@@ -75,7 +75,7 @@ afterEach(() => {
 describe('a cell editor that is still downloading', () => {
   it('counts as open, and opens in the clicked cell when it arrives', async () => {
     const anchor = makeAnchor();
-    const openEditors = new Set<CellEditorHandle>();
+    const openEditors = new Map<CellEditorHandle, HTMLElement>();
     const handle = await open('date', '2026-12-20', makeEditorContext({ openEditors }), anchor);
 
     expect(handle.isOpen).toBe(true);

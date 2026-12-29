@@ -1,5 +1,6 @@
 import * as Y from 'yjs';
 
+import { GRID_ROWS_KEY } from './serializer';
 import { diffText } from './text-diff';
 import { canonicalMarks } from '../../../shared/rich-text/html-to-segments';
 import { normalizeMarkValue } from '../../../shared/rich-text/delta';
@@ -14,6 +15,10 @@ import { normalizeMarkValue } from '../../../shared/rich-text/delta';
  * peer carries each character over, so nothing is doubled.
  *
  * Nothing is stored for this. A move is read from the transaction itself.
+ *
+ * A peer can also delete a block without moving its text, and undo that later.
+ * Undo brings back what that peer had seen. So the editor that wrote the rest
+ * keeps it in memory, and puts it back once the block is there again.
  */
 
 type Marks = Record<string, unknown>;
@@ -76,6 +81,16 @@ interface Relocation {
   settled: DeleteSet | null;
 }
 
+/** A step into a block's nested values: a map key, or an element of an array that had `of` elements. */
+type Step = string | { index: number; of: number };
+
+/** What a peer had not seen of this editor's when it deleted a block. */
+interface LeftBehind {
+  blockId: string;
+  texts: Array<{ field: string; shown: Unit[]; known: Unit[]; unseen: ReadonlySet<string> }>;
+  values: Array<{ path: Step[]; id: { client: number; clock: number }; make: () => unknown }>;
+}
+
 /**
  * A place in a text, counted from both ends. An embed is one unit here and any
  * length on screen, so `after` is the exact one when an embed stands before.
@@ -117,6 +132,7 @@ export interface MovedTextHost {
 const EMBED = '￼';
 const NBSP = /\u00a0/g;
 const OWN_MOVES_KEPT = 50;
+const BLOCKS_KEPT = 50;
 
 const keyOf = (unit: { client: number; clock: number }): string => `${unit.client}:${unit.clock}`;
 const project = (units: readonly Unit[]): string => units.map((unit) => unit.char).join('').replace(NBSP, ' ');
@@ -136,7 +152,7 @@ const holdsAll = (set: DeleteSet, wanted: DeleteSet): boolean =>
   [...wanted.clients].every(([client, ranges]) => ranges.every(({ clock, len }) =>
     Array.from({ length: len }, (_, i) => clock + i).every((at) => isIn(set, { client, clock: at }))));
 
-const itemsOf = (text: Y.Text): Y.Item[] => {
+const itemsOf = (text: Y.Text | Y.Array<unknown>): Y.Item[] => {
   const items: Y.Item[] = [];
   const cursor = { item: text._start };
 
@@ -186,6 +202,44 @@ const textFieldsOf = (yblock: unknown): Array<{ field: string; text: Y.Text }> =
 
     return text instanceof Y.Text ? [{ field, text }] : [];
   });
+};
+
+/**
+ * The nested values of a block a peer deleted that `isUnseen` finds, each with
+ * the way to it. A new row of a grid is left out: its place is in another value.
+ */
+const unseenValues = (item: Y.Item, path: Step[], isUnseen: (item: Y.Item) => boolean): LeftBehind['values'] => {
+  const { content, id } = item;
+  const unseen = isUnseen(item);
+
+  if (!(content instanceof Y.ContentType)) {
+    const value: unknown = content.getContent().at(-1);
+
+    return unseen && !(content instanceof Y.ContentDeleted) ? [{ path, id, make: () => value }] : [];
+  }
+
+  const { type } = content;
+
+  if (type instanceof Y.Text) {
+    const make = (): unknown => (type instanceof Y.XmlText ? new Y.XmlText() : new Y.Text());
+
+    return unseen ? [{ path, id, make }] : [];
+  }
+  if (type instanceof Y.Map) {
+    const isRows = path.at(-1) === GRID_ROWS_KEY;
+
+    return [...type._map].filter(([, entry]) => !isRows || !isUnseen(entry))
+      .flatMap(([key, entry]) => unseenValues(entry, [...path, key], isUnseen));
+  }
+
+  // An array this editor made as a whole has no elements to find again.
+  return type instanceof Y.Array && !unseen ? unseenElements(type, path, isUnseen) : [];
+};
+
+const unseenElements = (array: Y.Array<unknown>, path: Step[], isUnseen: (item: Y.Item) => boolean): LeftBehind['values'] => {
+  const items = itemsOf(array).filter((item) => item.content instanceof Y.ContentType && !isUnseen(item));
+
+  return items.flatMap((item, index) => unseenValues(item, [...path, { index, of: items.length }], isUnseen));
 };
 
 /** What one transaction did, read before Yjs frees the deleted text. */
@@ -252,6 +306,11 @@ class Change {
   /** Shown before the transaction. */
   public wasShown(unit: Unit): boolean {
     return !this.isNew(unit) && (!unit.deleted || isIn(this.transaction.deleteSet, unit));
+  }
+
+  /** A value the page had before the transaction, not one that was removed earlier. */
+  public hadValue({ id, deleted }: Y.Item): boolean {
+    return !this.isNew(id) && (!deleted || isIn(this.transaction.deleteSet, id));
   }
 
   /** Runs of live text this transaction inserted, per written text. Read once: a big change asks per removed block. */
@@ -545,6 +604,9 @@ export class MovedText {
   /** A peer's second copy of a block → the block that stays. */
   private readonly keptFor = new Map<string, Spot>();
   private planned: Relocation[] = [];
+  /** Blocks a peer deleted without having seen all this editor wrote into them. */
+  private leftBehind = new Map<string, LeftBehind>();
+  private returned: LeftBehind[] = [];
   private lastDeleted: OwnMove['older'] = null;
   private incoming: Uint8Array | null = null;
   private caretIn: string | null = null;
@@ -555,6 +617,8 @@ export class MovedText {
     this.ownMoves = [];
     this.keptFor.clear();
     this.planned = [];
+    this.leftBehind.clear();
+    this.returned = [];
     this.lastDeleted = null;
     this.sight.reset();
   }
@@ -568,6 +632,7 @@ export class MovedText {
    */
   public applying(update: Uint8Array, apply: () => void, caretIn: string | null = null): MovedTextResult {
     this.planned = [];
+    this.returned = [];
     this.incoming = update;
     this.caretIn = caretIn;
 
@@ -581,7 +646,7 @@ export class MovedText {
 
     this.planned = [];
 
-    return this.carryOut(planned);
+    return this.carryOut([...planned, ...this.returned.splice(0).flatMap((left) => this.putBack(left))]);
   }
 
   /** Reads one finished transaction. Call on `afterTransaction`, before Yjs frees deleted text. */
@@ -603,13 +668,13 @@ export class MovedText {
       return;
     }
     // A move writes one block's text and deletes another's: typing never gets past here.
-    if (transaction.deleteSet.clients.size === 0 && (!remote || this.ownMoves.length === 0)) {
+    if (transaction.deleteSet.clients.size === 0 && (!remote || this.ownMoves.length === 0 && this.leftBehind.size === 0)) {
       return;
     }
 
     const change = new Change(transaction, this.host.blocks());
 
-    if (change.written.length === 0 && (!remote || change.gone.size === 0)) {
+    if (change.written.length === 0 && (!remote || change.gone.size + change.added.size === 0)) {
       return;
     }
     if (!remote) {
@@ -631,6 +696,10 @@ export class MovedText {
 
     this.planTwins(change, deletedByPeer);
     change.gone.forEach((block, id) => this.planRemoved(change, { id, block }, isOwn, deletedByPeer, cut));
+    if ((doc.store.clients.get(doc.clientID)?.length ?? 0) > 0) {
+      change.gone.forEach((block, id) => this.keepUnseen(change, { id, block }, isOwn, deletedByPeer));
+    }
+    change.added.forEach((id) => this.returned.push(...[this.leftBehind.get(id) ?? []].flat()));
     if (change.added.size > 0) {
       this.planSplits(change, isOwn);
     }
@@ -776,6 +845,89 @@ export class MovedText {
     const texts = this.sight.writtenBefore(change.transaction, units.reduce((newest, { clock }) => Math.max(newest, clock), 0));
 
     return texts === null || texts.some((text) => guesses.some((guess) => pairCopy(guess, text, () => true) !== null));
+  }
+
+  /** Keeps what this editor wrote into a block that goes, as far as the peer who deleted it had not seen it. */
+  private keepUnseen(change: Change, { id, block: yblock }: { id: string; block: unknown }, isOwn: (unit: Unit) => boolean, deletedByPeer: () => DeleteSet): void {
+    if (!(yblock instanceof Y.Map)) {
+      return;
+    }
+
+    const doc = yblock.doc;
+    const isUnseen = (item: Y.Item): boolean => item.id.client === doc?.clientID && change.hadValue(item) && !isIn(deletedByPeer(), item.id);
+    const data = yblock._map.get('data');
+
+    // Turned into another type meanwhile: the old one comes back, and nothing in the new data fits it.
+    if (data === undefined || isUnseen(data)) {
+      return;
+    }
+
+    // Asked of whole runs first: a peer can delete thousands of blocks at once.
+    const texts = textFieldsOf(yblock).filter(({ text }) => itemsOf(text).some(isUnseen))
+      .filter(({ field }) => !this.planned.some(({ from }) => from.blockId === id && from.field === field))
+      .map(({ field, text }) => {
+        const shown = unitsOf(text).filter((unit) => change.wasShown(unit));
+
+        return {
+          field, shown,
+          known: shown.filter((unit) => isIn(deletedByPeer(), unit)),
+          unseen: new Set(shown.filter((unit) => isOwn(unit) && !isIn(deletedByPeer(), unit)).map(keyOf)),
+        };
+      }).filter(({ unseen }) => unseen.size > 0);
+    const values = ['data', 'tunes'].flatMap((key) => {
+      const item = yblock._map.get(key);
+
+      return item === undefined ? [] : unseenValues(item, [key], isUnseen);
+    });
+
+    this.leftBehind.delete(id);
+    if (texts.length + values.length === 0) {
+      return;
+    }
+    this.leftBehind.set(id, { blockId: id, texts, values });
+    [...this.leftBehind.keys()].slice(0, -BLOCKS_KEPT).forEach((oldest) => this.leftBehind.delete(oldest));
+  }
+
+  /** A block is there again: writes the values it lacks, and says where the text goes. */
+  private putBack({ blockId, texts, values }: LeftBehind): Relocation[] {
+    const twinOf = (field: string, known: readonly Unit[]): Map<string, Unit> | null =>
+      (known.length === 0 ? new Map<string, Unit>() : pairCopy(known, this.liveUnits({ blockId, field }), () => false));
+
+    // Another block under the same id: what is kept waits for its own.
+    if (texts.some(({ field, known }) => twinOf(field, known) === null)) {
+      return [];
+    }
+    this.leftBehind.delete(blockId);
+    values.forEach(({ path, id, make }) => this.host.write(() => this.setValue(blockId, path, make()), id));
+
+    return texts.map(({ field, shown, known, unseen }) => {
+      const spot = { blockId, field };
+      const twin = twinOf(field, known) ?? new Map<string, Unit>();
+      const start = twin.values().next().value ?? shown[0];
+
+      return {
+        from: spot, to: spot, carries: carriesFor(shown, twin, (unit) => unseen.has(keyOf(unit)), start),
+        drop: [], removeWhenEmpty: false, shown, twin, start, stays: 0, settled: null,
+      };
+    });
+  }
+
+  private setValue(blockId: string, path: readonly Step[], value: unknown): void {
+    const holder = path.slice(0, -1).reduce<unknown>((within, step) => {
+      if (typeof step !== 'string') {
+        return within instanceof Y.Array && within.length === step.of ? within.get(step.index) : undefined;
+      }
+      if (within instanceof Y.Map && !within.has(step)) {
+        within.set(step, new Y.Map());
+      }
+
+      return within instanceof Y.Map ? within.get(step) : undefined;
+    }, this.host.blocks().get(blockId));
+    const key = path.at(-1);
+
+    if (holder instanceof Y.Map && typeof key === 'string') {
+      holder.set(key, value);
+    }
   }
 
   /**

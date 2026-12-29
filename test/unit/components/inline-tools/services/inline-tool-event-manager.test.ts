@@ -52,6 +52,29 @@ describe('InlineToolEventManager', () => {
     });
   });
 
+  it('runs no shortcut where an editor says the selection is read-only', () => {
+    const host = document.createElement('p');
+
+    host.textContent = 'closed';
+    document.body.append(host);
+    window.getSelection()?.selectAllChildren(host);
+    const onShortcut = vi.fn();
+    const state = { readOnly: true };
+    const press = (): boolean => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', metaKey: true, ctrlKey: true, bubbles: true, cancelable: true }));
+
+    InlineToolEventManager.acquire({}, () => state.readOnly);
+    InlineToolEventManager.getInstance().register('test-tool', { shortcut: { key: 'b', meta: true }, onShortcut });
+
+    // The browser must not make the text bold on its own either.
+    expect(press()).toBe(false);
+    expect(onShortcut).not.toHaveBeenCalled();
+
+    state.readOnly = false;
+    press();
+    expect(onShortcut).toHaveBeenCalledTimes(1);
+    host.remove();
+  });
+
   it('does not ask for the selection on a key that is no shortcut', () => {
     const getSelection = vi.spyOn(window, 'getSelection');
     const onShortcut = vi.fn();

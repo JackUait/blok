@@ -38,10 +38,10 @@ describe('to-do assignees and due date in the editor', () => {
     vi.restoreAllMocks();
   });
 
-  const open = async (data: Record<string, unknown>, people?: MentionPeople): Promise<Runtime> => {
+  const open = async (data: Record<string, unknown>, people?: MentionPeople, tool: typeof ListItem = ListItem): Promise<Runtime> => {
     const editor = new Blok({
       holder: state.holder,
-      tools: { list: ListItem },
+      tools: { list: tool },
       ...(people === undefined ? {} : { people }),
       data: { blocks: [{ id: 't', type: 'list', data: { text: 'Ship it', style: 'checklist', ...data } }] },
     }) as unknown as Runtime;
@@ -83,6 +83,21 @@ describe('to-do assignees and due date in the editor', () => {
     await open({});
     expect(box().querySelector('[data-blok-todo-add="assignee"]')).toBeNull();
     expect(box().querySelector('[data-blok-todo-add="due"]')).not.toBeNull();
+  });
+
+  it('opens no picker in a list that acts read-only', async () => {
+    class ClosedList extends ListItem {
+      public isReadOnly(): boolean {
+        return true;
+      }
+    }
+    await open({ due: '2026-12-13' }, PEOPLE, ClosedList);
+    const press = new MouseEvent('click', { bubbles: true, cancelable: true });
+
+    box().querySelector('[data-blok-todo-due]')?.dispatchEvent(press);
+    expect(box().querySelector('[data-blok-todo-due]')).not.toBeNull();
+    // A click that opens a picker is always taken.
+    expect(press.defaultPrevented).toBe(false);
   });
 
   it('opens the date picker from Add due date', async () => {

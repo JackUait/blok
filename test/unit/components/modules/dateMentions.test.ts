@@ -33,11 +33,11 @@ describe('live date mentions', () => {
     vi.restoreAllMocks();
   });
 
-  const open = async (text: string, config: { dates?: boolean } = {}): Promise<Runtime> => {
+  const open = async (text: string, config: { dates?: boolean } = {}, tool: typeof Paragraph = Paragraph): Promise<Runtime> => {
     const editor = new Blok({
       ...config,
       holder: state.holder,
-      tools: { paragraph: Paragraph },
+      tools: { paragraph: tool },
       data: { blocks: [{ id: 'p', type: 'paragraph', data: { text } }] },
     }) as unknown as Runtime;
 
@@ -76,6 +76,20 @@ describe('live date mentions', () => {
       { text: ' and ' },
       { embed: { html: dateMentionHtml('2026-12-25') } },
     ]);
+  });
+
+  it.each([true, false])('opens its picker only where the text may be changed, read-only block: %s', async (closed) => {
+    class OwnParagraph extends Paragraph {
+      public isReadOnly(): boolean {
+        return closed;
+      }
+    }
+    await open(`Due ${dateMentionHtml('2026-12-12')}`, {}, OwnParagraph);
+    const press = new MouseEvent('click', { bubbles: true, cancelable: true });
+
+    chips()[0].dispatchEvent(press);
+    // A click that opens the picker is always taken.
+    expect(press.defaultPrevented).toBe(!closed);
   });
 
   it('paints a chip added after load', async () => {

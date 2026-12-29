@@ -150,6 +150,15 @@ export class Table implements BlockTool {
   private readonly repairIds = new Set<string>();
 
   /**
+   * The default grid drawn for a peer's table that has no rows yet. save() leaves
+   * it out while nobody changed it: that peer sends the rows.
+   */
+  private gridDrawnForPeer: string | null = null;
+
+  /** See `TableCellBlocksOptions.removedHere`. */
+  private readonly removedHere = new Set<string>();
+
+  /**
    * A peer's table arrived without some row or column ids, and the model made
    * them up. They go back to the shared doc once, or a peer's write is paired
    * with the wrong row.
@@ -1088,13 +1097,12 @@ export class Table implements BlockTool {
     // A document render runs inside the sync window too, so a dangling
     // reference is kept like a replay's and must be filled the same way.
     if (this.api.blocks.isSyncingFromYjs) {
-      // Cells still empty then have no author left (a stored table without
-      // rows): stand-ins, of which peers keep one.
-      const unfilled = this.isNewTable && this.api.blocks.isApplyingRemoteChange
-        ? this.model.snapshot().content.flat().filter(isCellWithBlocks).map(cell => cellKey(cell.rowId ?? '', cell.id ?? ''))
-        : [];
+      if (this.isNewTable && this.api.blocks.isApplyingRemoteChange) {
+        this.cellBlocks?.leaveCellsToPeer();
+        this.gridDrawnForPeer = JSON.stringify(this.model.snapshot().content);
+      }
 
-      this.fillUnresolvedCellsAfterSync(this.setDataGeneration, SYNC_SETTLE_MAX_FRAMES, undefined, new Set(unfilled));
+      this.fillUnresolvedCellsAfterSync(this.setDataGeneration, SYNC_SETTLE_MAX_FRAMES);
     }
 
     // A table rendered hidden (inside a collapsed toggle) measures 0px columns.
@@ -1348,9 +1356,10 @@ export class Table implements BlockTool {
 
         const filtered = cell.blocks.filter(blockId => {
           const block = this.api.blocks.getById?.(blockId);
+          const isAwaited = this.cellBlocks?.isAwaitedFromPeer(blockId) === true;
 
           if (block == null) {
-            return false;
+            return isAwaited;
           }
 
           const parentId = block.parentId ?? '';
@@ -1375,7 +1384,7 @@ export class Table implements BlockTool {
             return true;
           }
 
-          return false;
+          return isAwaited;
         });
 
         // Recover from a stale model snapshot: if the model says this cell is
@@ -1430,6 +1439,10 @@ export class Table implements BlockTool {
         return { ...cell, blocks: this.reorderToDomOrder(merged, rowIndex, colIndex) };
       })
     );
+
+    if (this.gridDrawnForPeer !== null && JSON.stringify(data.content) === this.gridDrawnForPeer) {
+      data.content = [];
+    }
 
     return data;
   }
@@ -1532,6 +1545,7 @@ export class Table implements BlockTool {
 
     this.initialContent = normalized.content;
     this.model.replaceAll(normalized);
+    this.gridDrawnForPeer = null;
 
     // Only the core block holder draws full width (see rendered()).
     if (this.block) {
@@ -1992,6 +2006,7 @@ export class Table implements BlockTool {
       isStructuralOpActive: () => this.structuralOpDepth > 0,
       onCellReferenceDropped: () => this.block?.dispatchChange({ textUnchanged: true }),
       repairIds: this.repairIds,
+      removedHere: this.removedHere,
       convertedBlocks: this.convertedBlocks,
       paddedFillIds: this.paddedFillIds,
     });

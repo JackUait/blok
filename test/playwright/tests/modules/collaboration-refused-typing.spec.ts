@@ -132,8 +132,8 @@ const noteTyping = async (page: Page): Promise<() => Promise<string>> => {
 const offeredLetters = async (page: Page): Promise<string> => {
   const changes = await page.evaluate(async () => {
     const answer = <T>(request: IDBRequest<T>): Promise<T> => new Promise((resolve, reject) => {
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(new Error('the browser store gave no answer'));
+      request.addEventListener('success', () => resolve(request.result));
+      request.addEventListener('error', () => reject(new Error('the browser store gave no answer')));
     });
     const names = (await indexedDB.databases()).flatMap(({ name }) => (name?.startsWith('blok-ops-') === true ? [name] : []));
     const rows = await Promise.all(names.map(async (name) => {

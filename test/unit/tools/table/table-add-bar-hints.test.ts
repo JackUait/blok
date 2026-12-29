@@ -109,7 +109,7 @@ describe('the hints and the readout of the add bars', () => {
     expect(content.style.color).toBe('var(--blok-text-on-accent)');
   });
 
-  it('shows the bar under a still pointer after a block drop', () => {
+  it.each([['mouse', '1'], ['touch', '0']])('after a block drop by %s, the bar at that spot has opacity %s', (pointerType, opacity) => {
     const editor = document.createElement('div');
 
     editor.setAttribute('data-blok-dragging', 'true');
@@ -117,14 +117,24 @@ describe('the hints and the readout of the add bars', () => {
     editor.appendChild(wrapper);
 
     // The table lands under the pointer: at pickup it was far from the grid.
-    pointer(document.body, 'pointermove', 200, 255);
-    pointer(document.body, 'pointerup', 200, 255);
+    pointer(document.body, 'pointermove', 200, 255, pointerType);
+    pointer(document.body, 'pointerup', 200, 255, pointerType);
     editor.removeAttribute('data-blok-dragging');
     expect(bars.row.style.opacity).toBe('0');
     vi.advanceTimersByTime(50);
 
-    expect(bars.row.style.opacity).toBe('1');
+    // A lifted finger points at nothing.
+    expect(bars.row.style.opacity).toBe(opacity);
     editor.remove();
+  });
+
+  it.each([['mouse', '1'], ['touch', '0']])('after a row drop by %s, the bar at that spot has opacity %s', (pointerType, opacity) => {
+    controls.setDisplay(false);
+    pointer(document.body, 'pointermove', 200, 255, pointerType);
+    pointer(document.body, 'pointerup', 200, 255, pointerType);
+    controls.setDisplay(true);
+
+    expect(bars.row.style.opacity).toBe(opacity);
   });
 
   it('reads no layout on a release that ends no block drag', () => {

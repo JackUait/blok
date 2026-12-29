@@ -156,7 +156,7 @@ export class TableAddControls {
   /** A scroll our own click or drag starts (to the new column) keeps the bars. */
   private ownScrollFrame: number | null = null;
   private scrollContainerResizeObserver: ResizeObserver | null = null;
-  /** A scroll fires no mouse event, so the bars are checked against the last spot seen. Null once the pointer leaves the window. */
+  /** A scroll fires no mouse event, so the bars are checked against the last spot seen. Null once the pointer leaves the window or a finger lifts. */
   private lastPointer: { clientX: number; clientY: number } | null = null;
   /** Runs SCROLL_QUIET_MS after the page (or any box around the table) last scrolled. */
   private pageScrollTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -194,14 +194,15 @@ export class TableAddControls {
       this.lastPointer = { clientX: e.clientX, clientY: e.clientY };
     };
     this.boundTrackPointerUp = (e: PointerEvent): void => {
-      this.lastPointer = { clientX: e.clientX, clientY: e.clientY };
+      // A lifted finger points at nothing.
+      this.lastPointer = e.pointerType === 'touch' ? null : { clientX: e.clientX, clientY: e.clientY };
 
       // Capture phase: the thumb still says it is held. Its release ends a scroll.
       if (this.wrapper.querySelector(HELD_THUMB_SELECTOR) !== null) {
         this.restartScrollQuiet();
       }
       // A dropped block moves the table under a still pointer, and no move follows.
-      if (this.wrapper.closest(`[${DATA_ATTR.dragging}="true"]`) !== null) {
+      if (this.lastPointer !== null && this.wrapper.closest(`[${DATA_ATTR.dragging}="true"]`) !== null) {
         this.recheckAfterDrop();
       }
     };

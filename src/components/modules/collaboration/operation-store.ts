@@ -1466,7 +1466,7 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
               if (from !== state.writer && isMine) {
                 takenOver.push({ ...row, format: HELD_FORMAT });
               }
-              cursor.update({ ...(cursor.value as object), format: HELD_FORMAT, writer: holder });
+              cursor.update({ ...(cursor.value as Record<string, unknown>), format: HELD_FORMAT, writer: holder });
             }
           }, () => {
             if (snapshot !== null) {
@@ -1581,7 +1581,7 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
         walkRows(outboxStore, fail, (row, cursor) => {
           if (writerOf(cursor.value) === state.writer) {
             waiting.add(row.operationId);
-            cursor.update({ ...(cursor.value as object), format: HELD_FORMAT });
+            cursor.update({ ...(cursor.value as Record<string, unknown>), format: HELD_FORMAT });
           }
         }, () => {
           metaStore.delete(refusedKey(state.writer));

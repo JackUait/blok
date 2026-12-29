@@ -45,8 +45,15 @@ const storeAs = (client: number, updates: readonly Uint8Array[] = []): DocumentS
   return store;
 };
 
-const textOf = (store: DocumentStore, id: string): string =>
-  String((store.toJSON().find((block) => block.id === id)?.data as { text?: unknown } | undefined)?.text ?? '');
+const textOf = (store: DocumentStore, id: string): string => {
+  const text: unknown = store.toJSON().find((block) => block.id === id)?.data.text;
+
+  if (text === undefined) {
+    return '';
+  }
+
+  return typeof text === 'string' ? text : JSON.stringify(text);
+};
 
 /** Runs one edit and hands back its change, as the outbox would keep it. */
 const changeOf = (store: DocumentStore, edit: () => void): Uint8Array => {

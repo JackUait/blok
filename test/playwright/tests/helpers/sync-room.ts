@@ -20,8 +20,9 @@ export interface SyncRoom {
   holdAcknowledgementsFrom: (text: string) => void;
   /** Refuses every operation that adds `text`, the way the server refuses one change. */
   refuse: (text: string) => void;
-  /** Answers a question for the whole document this many ms late. */
-  slowCopies: (ms: number) => void;
+  /** Keeps answers to a question for the whole document back until `releaseCopies`. */
+  holdCopies: () => void;
+  releaseCopies: () => void;
   /** How often somebody asked for the whole document. */
   wholeCopies: () => number;
   /** Connections since the room opened. */
@@ -45,8 +46,8 @@ export const openSyncRoom = async (options: { present?: string; seed?: (doc: Y.D
   const hold: { from: string | null; on: boolean } = { from: null,
     on: false };
   const joined = { count: 0 };
-  const refusal: { texts: string[]; delay: number; asked: number } = { texts: [],
-    delay: 0,
+  const refusal: { texts: string[]; held: (() => void)[] | null; asked: number } = { texts: [],
+    held: null,
     asked: 0 };
 
   if (options.seed !== undefined) {
@@ -152,8 +153,8 @@ export const openSyncRoom = async (options: { present?: string; seed?: (doc: Y.D
 
         refusal.asked += isWhole ? 1 : 0;
 
-        if (isWhole && refusal.delay > 0) {
-          setTimeout(answer, refusal.delay);
+        if (isWhole && refusal.held !== null) {
+          refusal.held.push(answer);
         } else {
           answer();
         }
@@ -203,8 +204,14 @@ export const openSyncRoom = async (options: { present?: string; seed?: (doc: Y.D
     refuse: (refused) => {
       refusal.texts.push(refused);
     },
-    slowCopies: (ms) => {
-      refusal.delay = ms;
+    holdCopies: () => {
+      refusal.held ??= [];
+    },
+    releaseCopies: () => {
+      const held = refusal.held ?? [];
+
+      refusal.held = null;
+      held.forEach((answer) => answer());
     },
     wholeCopies: () => refusal.asked,
     connections: () => joined.count,

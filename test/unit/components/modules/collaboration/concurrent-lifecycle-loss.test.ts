@@ -149,6 +149,11 @@ class Room {
 
   private sequence = 0;
 
+  public refuseNextAndHoldCopies(): void {
+    this.heldCopies = [];
+    this.rejectOnce = 'invalid-update';
+  }
+
   /**
    * @param socket - a socket the client just opened
    */
@@ -1578,8 +1583,7 @@ describe('collaboration lifecycle — losing work across connect, disconnect and
 
     /** Gets one change refused and stops before the room's copy arrives. */
     const refuse = async (room: Room, change: () => void): Promise<void> => {
-      room.heldCopies = [];
-      room.rejectOnce = 'invalid-update';
+      room.refuseNextAndHoldCopies();
       change();
       await converge(room, () => room.rejectOnce === null, 'the refusal');
       expect(room.rejectOnce, 'nothing was refused').toBeNull();

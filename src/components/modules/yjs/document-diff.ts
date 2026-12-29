@@ -20,7 +20,7 @@ const movedBetween = (before: readonly YjsOutputBlockData[], after: readonly Yjs
     return [];
   }
 
-  const last = now.findLastIndex((place, index) => place !== old[index]);
+  const last = now.reduce((found, place, index) => (place !== old[index] ? index : found), first);
 
   return idsOf(after.slice(first, last + 1));
 };

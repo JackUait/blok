@@ -292,6 +292,14 @@ export class PopoverInline extends PopoverDesktop {
   }
 
   /**
+   * A menu opened by a click stays when the pointer leaves it. The link field
+   * shrinks after a pick, so a resting pointer leaves it without moving.
+   */
+  protected override scheduleNestedClose(): void {
+    return;
+  }
+
+  /**
    * Sets CSS variable with position of item near which nested popover should be displayed.
    * Is used to position nested popover right below clicked item
    * @param nestedPopoverEl - nested popover element

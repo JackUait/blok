@@ -1757,7 +1757,7 @@ export class PopoverDesktop extends PopoverAbstract {
    * the grace window is measured from the moment the pointer left the
    * submenu's own area, not from the last row it wandered onto.
    */
-  private scheduleNestedClose(): void {
+  protected scheduleNestedClose(): void {
     if (this.nestedPopover === undefined || this.nestedPopover === null || this.holds > 0) {
       return;
     }

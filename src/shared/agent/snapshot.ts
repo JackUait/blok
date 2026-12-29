@@ -265,18 +265,20 @@ export class DocSnapshot {
     private readonly head: Record<string, unknown>
   ) {}
 
-  public static fromOutput(doc: OutputData): DocSnapshot {
+  /** `isOwn`: nothing else holds the document, as when a server just parsed it, so its values need no copy. */
+  public static fromOutput(doc: OutputData, isOwn = false): DocSnapshot {
+    const take = isOwn ? (record: Record<string, unknown>): Record<string, unknown> => record : (record: Record<string, unknown>) => copyRecord(record);
     const blocks = new Map<string, SnapBlock>();
     const records: Array<{ block: SnapBlock; order: readonly string[] }> = [];
 
-    for (const [index, raw] of doc.blocks.entries()) {
+    for (const raw of doc.blocks) {
       const id = raw.id;
 
       if (typeof id !== 'string' || id === '') {
-        throw failure('INVALID_ARGS', 'Every snapshot block needs a non-empty ID.', { path: `/blocks/${index}/id` });
+        throw failure('INVALID_ARGS', 'Every snapshot block needs a non-empty ID.', { path: `/blocks/${doc.blocks.indexOf(raw)}/id` });
       }
       if (blocks.has(id)) {
-        throw failure('INVALID_ARGS', `Block ID "${id}" is repeated.`, { path: `/blocks/${index}/id` });
+        throw failure('INVALID_ARGS', `Block ID "${id}" is repeated.`, { path: `/blocks/${records.length}/id` });
       }
 
       const fields: Record<string, unknown> = { ...raw };
@@ -287,11 +289,11 @@ export class DocSnapshot {
       const block: SnapBlock = {
         id,
         type: raw.type,
-        data: copyRecord(raw.data),
-        ...(raw.tunes !== undefined && { tunes: copyRecord(raw.tunes) }),
+        data: take(raw.data),
+        ...(raw.tunes !== undefined && { tunes: take(raw.tunes) }),
         parent: typeof raw.parent === 'string' && raw.parent !== id ? raw.parent : null,
         content: [],
-        rest: copyRecord(fields),
+        rest: take(fields),
       };
 
       blocks.set(id, block);

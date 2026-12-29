@@ -147,7 +147,7 @@ internal sealed class KeptRoomDocuments(IBlokRuntime runtime)
 
   private async ValueTask<(JsonObject Output, int Size)> InvokeAsync(string input, CancellationToken cancellationToken)
   {
-    var answer = await runtime.InvokeAsync("agentExecute", input, cancellationToken: cancellationToken);
+    var answer = await runtime.InvokeAgentAsync("agentExecute", input, cancellationToken);
 
     return (JsonNode.Parse(answer) as JsonObject
         ?? throw new InvalidOperationException("The Blok runtime returned no agent execution."), answer.Length);

@@ -35,6 +35,23 @@ export const notePassed = (value: Recorded, check: unknown): void => {
   }
 };
 
+/** Whether `fits` holds for every item not already known to pass it. A table has thousands of cells: known ones cost no call. */
+export const everyFits = (items: readonly unknown[], fits: (item: unknown) => boolean): boolean => {
+  for (const item of items) {
+    if ((item as Recorded | null | undefined)?.[PASSED]?.includes(fits) === true) {
+      continue;
+    }
+    if (!fits(item)) {
+      return false;
+    }
+    if (typeof item === 'object' && item !== null) {
+      notePassed(item, fits);
+    }
+  }
+
+  return true;
+};
+
 /** The places of the items `check` is not known to find nothing in. One loop with no calls: a table has thousands of cells. */
 export const placesToCheck = (items: readonly unknown[], check: unknown): number[] => {
   const places: number[] = [];

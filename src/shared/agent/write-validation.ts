@@ -129,6 +129,12 @@ export const validateWrites = (state: PlanState, snapshot: DocSnapshot): void =>
       waiting.push(edit);
       continue;
     }
+    // No URL field and no HTML of its own: with no media hook, only the schema can refuse it.
+    if (edit.op === 'setRichText' && state.ctx.ports.media === undefined) {
+      add(checkKeys(state, commandIndex, edit.id, replay.get(edit.id)?.type, { [edit.field]: edit.value }));
+      waiting.push(edit);
+      continue;
+    }
     applyEdits(replay, waiting.splice(0), null, shareValue);
     urlCells.clear();
     switch (edit.op) {

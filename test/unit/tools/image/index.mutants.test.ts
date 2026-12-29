@@ -2492,7 +2492,7 @@ describe('ImageTool — resize handles', () => {
 
     expect(resizeCalls()[0].figure).toBe(figure);
     expect(resizeCalls()[0].container).toBe(figure.parentElement);
-    expect(resizeCalls().map((c) => c.alignment)).toStrictEqual(['left', 'left']);
+    expect(resizeCalls().map((c) => (typeof c.alignment === 'function' ? c.alignment() : c.alignment))).toStrictEqual(['left', 'left']);
   });
 
   it('defaults the resize alignment to centre', () => {
@@ -2500,7 +2500,7 @@ describe('ImageTool — resize handles', () => {
 
     tool.render();
 
-    expect(resizeCalls().map((c) => c.alignment)).toStrictEqual(['center', 'center']);
+    expect(resizeCalls().map((c) => (typeof c.alignment === 'function' ? c.alignment() : c.alignment))).toStrictEqual(['center', 'center']);
   });
 
   it('floors an image inside a table cell at a legible width', () => {

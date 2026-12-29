@@ -28,19 +28,79 @@ func (d *Doc) Try(update *DecodedUpdate, look func(*Transaction) error) (err err
 		return errors.New("yjs: a trial cannot run inside a transaction")
 	}
 	store := d.store
-	t := &Transaction{doc: d, before: store.startTracking(), deleteSet: &DeleteSet{}}
+	t, takeBack := d.beginTrial(false)
+	defer takeBack()
+	if integrateStructs(t, store, toRuntimeStructs(update)) != nil || update.DeleteSet.apply(t, store) != nil || store.freesParked() {
+		return ErrIncomplete
+	}
+	return look(t)
+}
+
+// Draft runs write, answers the update it would send, nil for none, and takes
+// it back as Try does. Every Transact inside write joins the one transaction,
+// and a root it writes to must have its type before the call.
+func (d *Doc) Draft(write func() error) (update []byte, err error) {
+	if d.current != nil {
+		return nil, errors.New("yjs: a trial cannot run inside a transaction")
+	}
+	t, takeBack := d.beginTrial(true)
+	defer takeBack()
+	if err := write(); err != nil {
+		return nil, err
+	}
+	defer recoverEngine(&err)
+	t.deleteSet.sortAndMerge()
+	if d.gc {
+		// Only what the draft made: the rest is not in the update, and could
+		// not be put back.
+		d.collectDeleted(t.madeAndDeleted(), (*Item).inCollected)
+	}
+	d.findDeletedEnds(t.deleteSet)
+	return updateFromTransaction(t), nil
+}
+
+// madeAndDeleted is what the transaction deleted of its own additions.
+func (t *Transaction) madeAndDeleted() *DeleteSet {
+	own := &DeleteSet{}
+	for _, entry := range t.deleteSet.clients {
+		start, added := t.before.find(entry.client)
+		if !added {
+			continue
+		}
+		for _, r := range entry.ranges {
+			if from, end := max(r.Clock, start.clock), r.Clock+r.Length; from < end {
+				own.add(entry.client, from, end-from)
+			}
+		}
+	}
+	return own
+}
+
+// inCollected reports a deleted type around the item: collecting that type
+// would collect the item with it.
+func (i *Item) inCollected() bool {
+	for {
+		parent, ok := i.parent.(AbstractType)
+		if !ok || parent.core().item == nil {
+			return false
+		}
+		if i = parent.core().item; i.deleted && !i.keep {
+			return true
+		}
+	}
+}
+
+func (d *Doc) beginTrial(local bool) (*Transaction, func()) {
+	store := d.store
+	t := &Transaction{doc: d, local: local, before: store.startTracking(), deleteSet: &DeleteSet{}}
 	d.current, store.trial = t, &trial{}
-	defer func() {
+	return t, func() {
 		steps := store.trial.undo
 		d.current, store.trial = nil, nil
 		for i := len(steps) - 1; i >= 0; i-- {
 			steps[i]()
 		}
-	}()
-	if integrateStructs(t, store, toRuntimeStructs(update)) != nil || update.DeleteSet.apply(t, store) != nil || store.freesParked() {
-		return ErrIncomplete
 	}
-	return look(t)
 }
 
 // freesParked reports whether a parked struct or delete could be applied now.

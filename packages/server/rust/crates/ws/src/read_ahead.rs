@@ -22,12 +22,17 @@ struct State {
     /// How the socket ended: Ok for a FIN, else the error's kind.
     ended: Option<Result<(), io::ErrorKind>>,
     reader: Option<Waker>,
+    /// Bytes the socket gave, and bytes the framing took.
+    came: u64,
+    served: u64,
 }
 
 #[derive(Default)]
 pub(crate) struct Shared {
     state: Mutex<State>,
     space: Notify,
+    /// Bytes the receiver was done with when it came for more.
+    passed: watch::Sender<u64>,
     /// Chunks alive now; an idle socket must hold none.
     #[cfg(test)]
     pub(crate) chunks: std::sync::atomic::AtomicUsize,
@@ -44,6 +49,16 @@ impl Shared {
         self.lock().buf.len()
     }
 
+    pub(crate) fn came(&self) -> u64 {
+        self.lock().came
+    }
+
+    /// Resolves once the first up_to bytes are passed.
+    pub(crate) async fn passed(&self, up_to: u64) {
+        let mut passed = self.passed.subscribe();
+        let _ = passed.wait_for(|passed| *passed >= up_to).await;
+    }
+
     #[cfg(test)]
     pub(crate) fn capacity(&self) -> usize {
         self.lock().buf.capacity()
@@ -51,6 +66,7 @@ impl Shared {
 
     fn push(&self, bytes: &[u8]) {
         let mut state = self.lock();
+        state.came += bytes.len() as u64;
         // Grow by hand: extend's doubling would pass LIMIT.
         let (len, capacity) = (state.buf.len(), state.buf.capacity());
         if len + bytes.len() > capacity {
@@ -172,8 +188,15 @@ impl AsyncRead for ReadAhead {
         buf: &mut ReadBuf<'_>,
     ) -> Poll<io::Result<()>> {
         let mut state = self.0.lock();
+        // The framing reads on only when it used up what it had, and the
+        // receiver receives on only when it is done with the message before.
+        let served = state.served;
+        self.0
+            .passed
+            .send_if_modified(|passed| std::mem::replace(passed, served) != served);
         if !state.buf.is_empty() {
             let n = buf.remaining().min(state.buf.len());
+            state.served += n as u64;
             let (front, back) = state.buf.as_slices();
             let first = n.min(front.len());
             buf.put_slice(&front[..first]);

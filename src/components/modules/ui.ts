@@ -4,6 +4,7 @@
  * @type {UI}
  */
 import type { EditorWidth } from '../../../types/api/width';
+import type { Block } from '../block';
 import { Module } from '../__module';
 import {
   DATA_ATTR,
@@ -167,6 +168,24 @@ export class UI extends Module<UINodes> {
    */
   public resetBlockHoverState(): void {
     this.blockHoverController?.resetHoverState();
+  }
+
+  /** Only a new pointer move shows the + and ⋮⋮ again. */
+  public forgetBlockHover(): void {
+    this.blockHoverController?.forgetHover();
+  }
+
+  /**
+   * The block beside which the + and ⋮⋮ belong for a pointer that rests.
+   * @param point - the resting pointer
+   */
+  public ownerAtRest(point: { x: number; y: number }): { block: Block; target: Element } | null {
+    return this.blockHoverController?.ownerAtRest(point.x, point.y) ?? null;
+  }
+
+  /** Where the last pointer move was. */
+  public get lastPointer(): { x: number; y: number } | null {
+    return this.blockHoverController?.lastPointer ?? null;
   }
 
   /**
@@ -1763,6 +1782,15 @@ export class UI extends Module<UINodes> {
       return;
     }
 
+    // A held button is a text selection or a drag, not a hover: no new card.
+    if (event.buttons !== 0) {
+      if (this.linkHoverCard?.anchor !== anchor) {
+        this.linkHoverCard?.hide();
+      }
+
+      return;
+    }
+
     const card = this.ensureLinkHoverCard();
 
     /** Back on the shown link before the grace hide fired: keep the card. */
@@ -1792,6 +1820,13 @@ export class UI extends Module<UINodes> {
     const related = event.relatedTarget as Node | null;
 
     if (related !== null && anchor.contains(related)) {
+      return;
+    }
+
+    // Under a held button the card would stand in the way of the text selection.
+    if (event.buttons !== 0) {
+      this.linkHoverCard?.hide();
+
       return;
     }
 

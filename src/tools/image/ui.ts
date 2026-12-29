@@ -33,6 +33,7 @@ import { applyImageFilter, buildFrame, naturalOf, pickEdits, type ImageEdits } f
 import { readMarkup } from './markup/model';
 import { downloadImage } from './download';
 import { tr } from './i18n';
+import { pageTheme } from '../code/page-theme';
 import { promoteToTopLayer, removeFromTopLayer } from '../../components/utils/top-layer';
 import { registerLayer } from '../../components/utils/dismissable-layer';
 import { inlineDelta, logicalArrow, type TextDirection } from '../../components/utils/direction';
@@ -92,12 +93,12 @@ export function renderImage(
   data: Partial<ImageData> & { url: string },
   filters?: FilterSet
 ): HTMLElement {
-  const alignment = data.alignment ?? 'center';
   const figure = document.createElement('figure');
   figure.className = 'blok-image-inner';
   figure.setAttribute('data-role', 'image-figure');
   figure.style.margin = '0';
-  figure.style.textAlign = ALIGN_TO_TEXT_ALIGN[alignment];
+  // With no side saved, the figure takes the side its root gets from CSS.
+  if (data.alignment !== undefined) figure.style.textAlign = ALIGN_TO_TEXT_ALIGN[data.alignment];
   figure.style.position = 'relative';
   if (data.fullWidth === true) {
     showFullWidth(figure, true, data.fullWidthHeight);
@@ -286,6 +287,8 @@ export interface LightboxOptions extends ImageEdits {
    * programmatic lightbox has no reliable live owner.
    */
   direction?: 'ltr' | 'rtl';
+  /** What pressed to open it. A finger or a pen keeps the bar on screen. */
+  pointerType?: string;
   i18n?: I18nInstance;
   /** How host filters render. Default: built-ins only. */
   filters?: FilterSet;
@@ -331,6 +334,8 @@ function canAnimate(el: Element): el is Element & { animate: HTMLElement['animat
   return typeof (el as HTMLElement).animate === 'function';
 }
 
+/** Notion's preview bar and cursor hide this long after the last pointer move. */
+const LIGHTBOX_IDLE_MS = 2000;
 const ZOOM_MIN = 0.25;
 const ZOOM_MAX = 4;
 const ZOOM_STEP = 0.25;
@@ -356,6 +361,8 @@ export function openLightbox(opts: LightboxOptions): () => void {
   const backdrop = document.createElement('div');
   backdrop.className = 'blok-image-lightbox__backdrop';
   backdrop.setAttribute('aria-hidden', 'true');
+  // The bar is always dark, the veil is not: it takes the page's theme, as Notion's.
+  backdrop.setAttribute(DATA_ATTR.themeScope, pageTheme());
   dialog.appendChild(backdrop);
 
   const navItems: LightboxNavigationItem[] = opts.navigation?.items ?? [];
@@ -395,7 +402,7 @@ export function openLightbox(opts: LightboxOptions): () => void {
         className: 'blok-image-lightbox__image blok-image-lightbox__crop',
         role: 'lightbox-crop',
         // The img is absolute, so the frame has no content size of its own. Fit it like the
-        // plain img: natural size at most, inside 95vw x 95vh.
+        // plain img: natural size at most, as far in from the screen's edges.
         onNatural: (n, frame) => {
           const o = orientedSize(n, geometry);
           const pxW = (w / 100) * o.w;
@@ -403,7 +410,7 @@ export function openLightbox(opts: LightboxOptions): () => void {
           // Inputs ride on custom properties: jsdom drops a literal min() width.
           frame.style.setProperty('--blok-image-frame-width', `${pxW}px`);
           frame.style.setProperty('--blok-image-frame-ratio', `${pxW / pxH}`);
-          frame.style.setProperty('width', 'min(95vw, 95vh * var(--blok-image-frame-ratio), var(--blok-image-frame-width))');
+          frame.style.setProperty('width', 'min(100vw - var(--_blok-lightbox-sides), (100vh - 64px) * var(--blok-image-frame-ratio), var(--blok-image-frame-width))');
         },
       });
     }
@@ -500,6 +507,55 @@ export function openLightbox(opts: LightboxOptions): () => void {
 
   dialog.appendChild(displayState.el);
   dialog.appendChild(toolbar);
+
+  // As Notion: no bar and no cursor until the pointer moves, and none again when it rests,
+  // even over the bar or under a held button. Keyboard focus in the bar keeps it.
+  // Only for a mouse: a finger sends no move before it presses, so it needs the bar in sight.
+  const idle: { timer: ReturnType<typeof setTimeout> | null; mouse: boolean; blindPress: boolean } = {
+    timer: null,
+    mouse: opts.pointerType !== 'touch' && opts.pointerType !== 'pen'
+      && !(typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches),
+    blindPress: false,
+  };
+  const stopIdle = (): void => {
+    if (idle.timer !== null) clearTimeout(idle.timer);
+    idle.timer = null;
+  };
+  const rest = (): void => {
+    const focused = document.activeElement;
+
+    if (focused !== null && toolbar.contains(focused) && focused.matches(':focus-visible')) {
+      wake();
+
+      return;
+    }
+    stopIdle();
+    dialog.setAttribute('data-idle', '');
+    tooltipHide();
+  };
+  function wake(): void {
+    stopIdle();
+    dialog.removeAttribute('data-idle');
+    if (idle.mouse) idle.timer = setTimeout(rest, LIGHTBOX_IDLE_MS);
+  }
+  const wakeByPointer = (event: PointerEvent): void => {
+    idle.mouse = event.pointerType === 'mouse';
+    wake();
+  };
+
+  dialog.toggleAttribute('data-idle', idle.mouse);
+  dialog.addEventListener('pointermove', wakeByPointer);
+  dialog.addEventListener('pointerdown', (event) => {
+    idle.blindPress = event.pointerType !== 'mouse' && dialog.hasAttribute('data-idle');
+    wakeByPointer(event);
+  });
+  toolbar.addEventListener('focusin', wake);
+  // A tap on a bar that was out of sight only shows it. A key's click has no detail.
+  toolbar.addEventListener('click', (event) => {
+    if (!idle.blindPress || event.detail === 0) return;
+    idle.blindPress = false;
+    event.stopPropagation();
+  }, true);
 
   function navigate(delta: number, source: 'click' | 'keyboard' = 'click'): void {
     if (!hasNav || animState.closing) return;
@@ -611,16 +667,19 @@ export function openLightbox(opts: LightboxOptions): () => void {
     prevOpacity: initialOrigin ? initialOrigin.style.opacity : '',
   };
 
-  // Re-point the FLIP origin at the navigated item's thumbnail. The previously
-  // hidden thumbnail is revealed and the new one hidden, so the open-time
-  // opacity dance stays balanced and close morphs into the image on screen.
+  // Hidden only while the preview flies out of it or back: at rest Notion shows it behind the veil.
+  const showOrigin = (): void => {
+    if (originState.el) originState.el.style.opacity = originState.prevOpacity;
+  };
+
+  // Re-point the FLIP origin at the navigated item's thumbnail, so close morphs
+  // into the image on screen.
   const retargetOrigin = (next: HTMLElement | null): void => {
     const target = next && next.isConnected ? next : null;
     if (target === originState.el) return;
-    if (originState.el) originState.el.style.opacity = originState.prevOpacity;
+    showOrigin();
     originState.el = target;
     originState.prevOpacity = target ? target.style.opacity : '';
-    if (target) target.style.opacity = '0';
   };
 
   const cancelRunning = (): void => {
@@ -639,7 +698,8 @@ export function openLightbox(opts: LightboxOptions): () => void {
     to: { opacity: number; y: number },
     timing: KeyframeAnimationOptions
   ): Animation | null => {
-    if (!canAnimate(toolbar)) return null;
+    // A bar out of sight must not flash.
+    if (dialog.hasAttribute('data-idle') || !canAnimate(toolbar)) return null;
     return toolbar.animate(
       [
         { opacity: from.opacity, transform: `translate(-50%, ${from.y}px)` },
@@ -675,6 +735,7 @@ export function openLightbox(opts: LightboxOptions): () => void {
           [{ transform: from }, { transform: 'translate(0px, 0px) scale(1)' }],
           { duration: OPEN_DURATION, easing: OPEN_EASING, fill: 'backwards' }
         );
+        animState.img.onfinish = showOrigin;
       }
     }
     if (canAnimate(backdrop)) {
@@ -686,7 +747,7 @@ export function openLightbox(opts: LightboxOptions): () => void {
     animState.toolbar = slideToolbar(
       { opacity: 0, y: 12 },
       { opacity: 1, y: 0 },
-      { duration: 320, delay: 140, easing: OPEN_EASING, fill: 'both' }
+      { duration: 320, delay: 140, easing: OPEN_EASING, fill: 'backwards' }
     );
     animState.nav = slideNav(
       { opacity: 0, x: -12 },
@@ -696,10 +757,11 @@ export function openLightbox(opts: LightboxOptions): () => void {
   };
 
   const finalize = (): void => {
+    stopIdle();
     document.removeEventListener('keydown', onKey);
     removeFromTopLayer(dialog);
     dialog.remove();
-    if (originState.el) originState.el.style.opacity = originState.prevOpacity;
+    showOrigin();
     previousFocus?.focus?.();
   };
 
@@ -733,6 +795,9 @@ export function openLightbox(opts: LightboxOptions): () => void {
     const identRect = displayState.el.getBoundingClientRect();
     displayState.el.style.transform = current;
     const to = toTransform(flipTransform(srcRect, identRect));
+    const source: HTMLElement = originEl;
+
+    source.style.opacity = '0';
     // Lock the final visible state on the inline style so there is no snap
     // back to identity after WAAPI releases its hold.
     displayState.el.style.transform = to;
@@ -1235,6 +1300,18 @@ export function renderOverlay(opts: OverlayOptions): HTMLElement {
   root.appendChild(deleteAlias);
 
   return root;
+}
+
+/** Shows `alignment` on the toolbar's align button and in its list. */
+export function syncAlignCtrl(overlay: HTMLElement, alignment: ImageAlign): void {
+  const trigger = overlay.querySelector<HTMLElement>('[data-action="align-trigger"]');
+
+  if (trigger === null || trigger.getAttribute('data-current') === alignment) return;
+  trigger.setAttribute('data-current', alignment);
+  trigger.innerHTML = ALIGN_ICON[alignment];
+  for (const value of ['left', 'center', 'right'] as ImageAlign[]) {
+    overlay.querySelector(`[data-action="align-${value}"]`)?.setAttribute('aria-pressed', String(value === alignment));
+  }
 }
 
 function appendAlignCtrl(parent: HTMLElement, opts: OverlayOptions): void {

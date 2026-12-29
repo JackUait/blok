@@ -152,7 +152,8 @@
 }
 
 /* notion-motion.md Round 23 §3: while its ⋯ menu is open the card is white and picked, 2px in. Notion's pick is blue; the no-blue law makes it gray. */
-[data-blok-database-card]::after {
+[data-blok-database-card]::after,
+[data-blok-database-gallery-card]::after {
   content: '';
   position: absolute;
   inset: var(--blok-space-0-5);
@@ -182,7 +183,7 @@
  * (research/live-db-views-1.md: 0.047 blue in a blue column, 0.031 in a gray one). The cursor is
  * not forced: Notion shows whatever the pointer is over.
  */
-[data-blok-database-card][data-blok-database-drag-source] {
+[data-blok-database-card]:is([data-blok-database-drag-source], [data-tint-held]) {
   background-color: var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha));
 }
 
@@ -196,8 +197,13 @@
   opacity: 1;
 }
 
-/* Notion shows the pill only on the copy under the pointer. */
-[data-blok-database-ghost][data-carried] > [data-blok-database-card] [data-blok-database-card-actions] {
+/* Only the copy under the pointer has the drag fill and the pill; the others are resting cards. */
+[data-blok-database-ghost][data-carried] > [data-blok-database-card] {
+  background-color: var(--_blok-group-card, var(--blok-fill-raised));
+}
+
+[data-blok-database-ghost][data-carried] > [data-blok-database-card] [data-blok-database-card-actions],
+[data-blok-database-ghost][data-carried] > [data-blok-database-gallery-card] [data-blok-database-card-actions] {
   opacity: 0;
 }
 
@@ -227,8 +233,29 @@
   transition: transform 200ms ease;
 }
 
-/* Notion's slid header carries its own column tint over the column it now sits on, opaque on the page fill. */
-[data-blok-database-column-header][data-blok-database-column-sliding] {
+/* The slot the dragged header left is the page color, so meanwhile each header paints its own 40px of column tint. */
+[data-blok-database-column-reordering] [data-blok-database-column]:not([data-sub-group]) {
+  background: linear-gradient(var(--_blok-group-tint, var(--blok-fill-soft-overlay)), var(--_blok-group-tint, var(--blok-fill-soft-overlay))) 0 40px no-repeat;
+}
+
+[data-blok-database-column-reordering] [data-blok-database-board-column-head] {
+  background-color: transparent;
+}
+
+[data-blok-database-column-reordering] [data-blok-database-column-header] {
+  position: relative;
+  /* Keeps the strip under the header's own words. */
+  isolation: isolate;
+}
+
+/* As wide as the column, which holds its header 8px in. Opaque: a slid header covers another column. */
+[data-blok-database-column-reordering] [data-blok-database-column-header]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(-1 * var(--blok-space-2));
+  border-start-start-radius: var(--blok-radius-block);
+  border-start-end-radius: var(--blok-radius-block);
   background: linear-gradient(var(--_blok-group-tint, var(--blok-fill-soft-overlay)), var(--_blok-group-tint, var(--blok-fill-soft-overlay))), var(--blok-fill-page);
 }
 
@@ -9740,12 +9767,6 @@ textarea[data-blok-database-cell-input] {
   outline: none;
 }
 
-@property --_blok-database-header-tint {
-  syntax: '<color>';
-  inherits: false;
-  initial-value: transparent;
-}
-
 /* Sticky inside its scroller. Unverified against page scroll: the scroller
    clips on both axes. */
 [data-blok-database-table-header] {
@@ -10194,12 +10215,6 @@ textarea[data-blok-database-cell-input] {
    Three attributes, so it beats the vertical-lines rule above. */
 [data-blok-database-table-grid] [data-frozen][data-frozen-edge] {
   border-inline-end: 1px solid var(--blok-line-overlay);
-}
-
-@property --blok-database-frozen-shadow-on {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 0;
 }
 
 /* Round 28 §5: about 3px of shadow (239, 243, 250 on white). Stacked box-shadows, not a pseudo-element:
@@ -11936,12 +11951,18 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 /* notion-motion.md Round 12 and Round 40 §2: a selected card keeps its fill under the gray halo, 2px in. */
-[data-blok-database-card][data-blok-database-row-selected] {
+[data-blok-database-card][data-blok-database-row-selected],
+[data-blok-database-gallery-card][data-blok-database-row-selected] {
   background-image: none;
 }
 
-/* Notion shows no card hover pill or hint under a running drag box. Toggled once per box, not per move. */
-[data-blok-database-boxing] [data-blok-database-card] {
+/* Under a running drag box a card keeps its hover fill, but shows no pill, property fill or hint, as in Notion. */
+[data-blok-database-boxing] [data-blok-database-card] > * {
+  pointer-events: none;
+}
+
+[data-blok-database-boxing] [data-blok-database-card] [data-blok-database-card-actions] {
+  opacity: 0;
   pointer-events: none;
 }
 
@@ -11955,14 +11976,16 @@ button[data-blok-database-table-group-count]:hover {
 
 /* Notion: a box-selected card takes the selection plate, 2px in, the card's corner. Blue by the highlight rules.
    A redraw re-creates the card: only the landed animation fades the halo in. */
-[data-blok-database-card][data-blok-database-row-selected]::after {
+[data-blok-database-card][data-blok-database-row-selected]::after,
+[data-blok-database-gallery-card][data-blok-database-row-selected]::after {
   background-color: var(--blok-blue-fill-selection-overlay);
   opacity: 1;
   transition: none;
 }
 
 /* Notion's carried cards show no plate while they drag; the drop picks them again. */
-[data-blok-database-dragging] [data-blok-database-card][data-blok-database-row-selected]::after {
+[data-blok-database-dragging] [data-blok-database-card][data-blok-database-row-selected]::after,
+[data-blok-database-dragging] [data-blok-database-gallery-card][data-blok-database-row-selected]::after {
   opacity: 0;
 }
 
@@ -11977,15 +12000,9 @@ button[data-blok-database-table-group-count]:hover {
   }
 }
 
-@property --_blok-database-landed-tint {
-  syntax: '<color>';
-  inherits: false;
-  initial-value: transparent;
-}
-
-/* Round 64 §1: a List row or Gallery card an undo brings back fades its pick in.
-   Their pick is a background, not ::after, so the tint itself fades. */
-:is([data-blok-database-list-row], [data-blok-database-gallery-card])[data-blok-database-row-landed] {
+/* Round 64 §1: a List row an undo brings back fades its pick in.
+   Its pick is a background, not ::after, so the tint itself fades. */
+[data-blok-database-list-row][data-blok-database-row-landed] {
   --_blok-database-landed-tint: var(--_blok-pick-tint, var(--blok-fill-strong-overlay));
   background-image: linear-gradient(var(--_blok-database-landed-tint), var(--_blok-database-landed-tint));
   animation: blok-database-landed-tint 200ms ease;
@@ -11998,7 +12015,7 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 /* Round 65 §2: the pick an undo replaces fades out as the recorded one fades in. */
-:is([data-blok-database-list-row], [data-blok-database-gallery-card])[data-blok-database-row-leaving] {
+[data-blok-database-list-row][data-blok-database-row-leaving] {
   background-image: linear-gradient(var(--_blok-database-landed-tint), var(--_blok-database-landed-tint));
   animation: blok-database-leaving-tint 200ms ease;
 }
@@ -12006,6 +12023,17 @@ button[data-blok-database-table-group-count]:hover {
 @keyframes blok-database-leaving-tint {
   from {
     --_blok-database-landed-tint: var(--_blok-pick-tint, var(--blok-fill-strong-overlay));
+  }
+}
+
+[data-blok-database-gallery-card][data-blok-database-row-leaving]::after {
+  background-color: var(--blok-blue-fill-selection-overlay);
+  animation: blok-database-leaving-plate 200ms ease;
+}
+
+@keyframes blok-database-leaving-plate {
+  from {
+    opacity: 1;
   }
 }
 
@@ -12038,15 +12066,20 @@ button[data-blok-database-table-group-count]:hover {
     opacity: 0;
   }
 
-  :is([data-blok-database-list-row], [data-blok-database-gallery-card])[data-blok-database-row-landed] {
+  [data-blok-database-list-row][data-blok-database-row-landed] {
     animation: none;
   }
 
-  :is([data-blok-database-list-row], [data-blok-database-gallery-card])[data-blok-database-row-leaving] {
+  [data-blok-database-list-row][data-blok-database-row-leaving] {
     animation: none;
   }
 
-  [data-blok-database-card]::after {
+  [data-blok-database-gallery-card][data-blok-database-row-leaving]::after {
+    animation: none;
+  }
+
+  [data-blok-database-card]::after,
+  [data-blok-database-gallery-card]::after {
     transition: none;
   }
 }
@@ -15730,7 +15763,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-gallery-card]:hover {
-  background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+  background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * var(--_blok-gallery-hover-step)) / alpha);
 }
 
 /* Measured rgba(33, 27, 23, 0.051): the row hover, not the card's (notion-motion.md Round 24). */
@@ -15753,22 +15786,27 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   outline-offset: 2px;
 }
 
+/* Set after Escape cancels a drag, and gone once the focus leaves the card. */
+[data-blok-database-gallery-card][data-ring-held]:focus-visible {
+  outline: none;
+}
+
 /* notion-motion.md Round 53 §9E: the held card stays solid with its hover fill; a ghost and a body line (database-drop-line.ts) show the drag. */
-[data-blok-database-gallery-card][data-dragging] {
-  background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+[data-blok-database-gallery-card]:is([data-blok-database-drag-source], [data-tint-held]) {
+  background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * var(--_blok-gallery-hover-step)) / alpha);
 }
 
-/* notion-motion.md Round 54 §6: the copy keeps the hover buttons and a 0.06 fill; the held card shows no buttons. */
+/* notion-motion.md Round 54 §6: the copy keeps the hover buttons and a 0.06 fill. */
 [data-blok-database-ghost] > [data-blok-database-gallery-card] {
-  background-color: var(--_blok-card-drag-fill, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha));
+  background-color: var(--_blok-card-drag-fill, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * var(--_blok-gallery-hover-step)) / alpha));
 }
 
-[data-blok-database-ghost] > [data-blok-database-gallery-card] [data-blok-database-card-actions] {
+[data-blok-database-ghost][data-carried] > [data-blok-database-gallery-card] {
+  background-color: var(--blok-board-item-default-fill);
+}
+
+[data-blok-database-ghost]:not([data-carried]) > [data-blok-database-gallery-card] [data-blok-database-card-actions] {
   opacity: 1;
-}
-
-[data-blok-database-gallery-card][data-dragging] [data-blok-database-card-actions] {
-  opacity: 0;
 }
 
 /* r14 db-gallery-card-between-groups: Notion lays a square selection plate over the empty group's row, no line. */
@@ -15790,6 +15828,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   overflow: hidden;
   background-color: var(--blok-fill-soft-overlay);
   border-block-end: 1px solid var(--blok-line-soft-overlay);
+  /* Notion shows `pointer` only on the part under the preview. */
+  cursor: default;
 }
 
 /* notion-motion.md Round 45 §1: the text starts 16 in and 16 down, dark ink at 0.8. */

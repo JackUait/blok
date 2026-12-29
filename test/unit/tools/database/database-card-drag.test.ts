@@ -173,6 +173,21 @@ describe('DatabaseCardDrag', () => {
     expect(opened).not.toHaveBeenCalled();
   });
 
+  // r19 db-board-card-escape: Notion's card keeps its tint after Escape, the release and a pointer that comes and goes.
+  it('keeps the card tinted after Escape until the next press', () => {
+    const card = wrapper.querySelector<HTMLElement>('[data-row-id="row-0-1"]');
+
+    drag.beginTracking('row-0-1', 50, 90);
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 50, clientY: 140 }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    document.dispatchEvent(new PointerEvent('pointerup', { clientX: 50, clientY: 140 }));
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 300, clientY: 300 }));
+
+    expect(card?.hasAttribute('data-tint-held')).toBe(true);
+    document.dispatchEvent(new PointerEvent('pointerdown'));
+    expect(card?.hasAttribute('data-tint-held')).toBe(false);
+  });
+
   // notion-motion.md Round 53 §9C: a drag cancelled with Escape opens nothing on release.
   it('does not open the card when a drag cancelled with Escape is released on it', async () => {
     const card = wrapper.querySelector<HTMLElement>('[data-row-id="row-0-1"]');

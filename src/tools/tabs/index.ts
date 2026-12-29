@@ -15,7 +15,8 @@ import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { IconCheck20, IconEmojiSmile20, IconPencil20, IconPlus16, IconTabs20, IconTabsSide20, IconTrash20 } from '../../components/icons';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { recordActionKey } from '../../components/utils/input-modality';
-import { PopoverDesktop } from '../../components/utils/popover';
+import { popoverOrSheet } from '../../components/utils/popover';
+import type { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { rovingRadioGroup, type RovingRadioGroup } from '../../components/utils/roving-radio-group';
 import { EmojiPicker } from '../callout/emoji-picker';
@@ -1065,14 +1066,14 @@ export class TabsTool implements BlockTool, TabsHandle {
       },
     ];
 
-    const menu = new PopoverDesktop({
+    const menu = popoverOrSheet({
       trigger: pill,
       offset: 4,
       width: menuWidthPx('tabs-tab-menu', this.api.i18n.getLocale?.()),
       autoFocusFirstItem: false,
       messages: { actions: t('tools.tabs.tabOptions') },
       items,
-    });
+    }, { close: t('find.close'), back: t('a11y.back') });
 
     menu.getElement().setAttribute('data-blok-popover-dense', '');
 

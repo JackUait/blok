@@ -81,6 +81,8 @@ test.describe('plus button after block tunes', () => {
     // Close the popover first via Escape, then click the plus to open the toolbox.
     await page.keyboard.press('Escape');
     await expect(blockTunesPopover).toBeHidden();
+    // The + stays hidden after the menu until the pointer moves.
+    await block.hover();
 
     const plusButton = page.locator(PLUS_BUTTON_SELECTOR);
 

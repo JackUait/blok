@@ -43,7 +43,7 @@ const mountEditor = (): Editor => {
     BlockSettings: { contains: vi.fn(() => false) },
     BlockEvents: { keydown: vi.fn(), handleSelectionKey: vi.fn(() => false) },
     // An undo or redo press reads the slash menu's state first.
-    Toolbar: { close: vi.fn(), toolbox: { opened: false, close: vi.fn() } },
+    Toolbar: { close: vi.fn(), hideUntilPointerMoves: vi.fn(), toolbox: { opened: false, close: vi.fn() } },
     DragManager: { isDragging: false },
     YjsManager: { undo, redo: vi.fn(() => true), markCaretBeforeChange: vi.fn() },
     // Undo and redo key presses announce their result.

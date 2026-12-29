@@ -1,5 +1,7 @@
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { Dom } from '../../dom';
+import { lastPointerPress, type PointerPress } from '../last-pointer-press';
+import { openLayer, type OpenLayer } from '../open-layers';
 import { SheetDrag } from '../sheet-drag';
 import { twMerge } from '../tw';
 import { visibleArea, watchVisibleArea } from '../visible-area';
@@ -15,6 +17,8 @@ export interface SheetFormOptions {
   canGrow: () => boolean;
   /** A tap beside the sheet, or a pull down. */
   onClose: () => void;
+  /** Where the sheet was opened from: it leads to the editor. */
+  from: () => Array<Element | null | undefined>;
 }
 
 /** Longer than the slide out, which popover-sheet.css times. */
@@ -32,6 +36,14 @@ export class SheetForm {
   private stopFitting: (() => void) | null = null;
   private stopSettling: (() => void) | null = null;
 
+  /** The open sheet, and the pages inside it, for a host that closes them with Back. */
+  private layer: OpenLayer | null = null;
+  private pageLayers: OpenLayer[] = [];
+  private pages: { count: number; goBack: () => void } = { count: 0, goBack: () => undefined };
+
+  /** The press that opened the sheet, when its click was still to come. */
+  private openingPress: PointerPress | null = null;
+
   /** Puts a sheet that still moves back at the end of its way. */
   private endSettling: (() => void) | null = null;
 
@@ -46,6 +58,7 @@ export class SheetForm {
     });
     this.overlay.addEventListener('click', options.onClose);
     popover.insertBefore(this.overlay, popover.firstChild);
+    popover.addEventListener('click', this.onClick, true);
     popover.setAttribute(DATA_ATTR.popoverSheet, '');
 
     this.head = Dom.make('div', [], { [DATA_ATTR.popoverSheetHead]: '' });
@@ -75,12 +88,18 @@ export class SheetForm {
 
   /** Call before the menu shows. */
   public showOverlay(): void {
+    const { target, press } = lastPointerPress;
+
+    this.openingPress = press?.click === null && !this.options.popover.contains(target) ? press : null;
     this.overlay.removeAttribute(DATA_ATTR.overlayHidden);
     this.overlay.className = twMerge(css.popoverOverlay, 'fixed inset-0 block visible z-3');
   }
 
-  /** Call after the menu shows: its own open styles come first. */
-  public open(): void {
+  /**
+   * Call after the menu shows: its own open styles come first.
+   * @param on - for a sheet that is a page of another one: that sheet, and the way back to it
+   */
+  public open(on?: { sheet: SheetForm; goBack: () => void }): void {
     this.fit();
     this.stopFitting?.();
     this.stopFitting = watchVisibleArea(this.fit);
@@ -91,9 +110,49 @@ export class SheetForm {
       // Above the overlay.
       'z-4'
     );
+    this.layer ??= openLayer({
+      kind: 'sheet',
+      coversWindow: false,
+      element: this.options.popover,
+      from: [...this.options.from(), document.activeElement, lastPointerPress.target],
+      under: on?.sheet.layer ?? undefined,
+      close: on?.goBack ?? this.options.onClose,
+    });
+    this.tellPages();
+  }
+
+  /**
+   * @param count - how many pages lie under the one that shows
+   * @param goBack - leaves the page that shows
+   */
+  public setPages(count: number, goBack: () => void): void {
+    this.pages = { count, goBack };
+    this.tellPages();
+  }
+
+  private tellPages(): void {
+    const { layer, pageLayers } = this;
+
+    if (layer === null) {
+      return;
+    }
+    pageLayers.splice(this.pages.count).reverse().forEach((page) => page.end());
+    while (pageLayers.length < this.pages.count) {
+      pageLayers.push(openLayer({
+        kind: 'sheet',
+        coversWindow: false,
+        element: this.options.popover,
+        from: [],
+        under: pageLayers[pageLayers.length - 1] ?? layer,
+        close: () => this.pages.goBack(),
+      }));
+    }
   }
 
   public close(): void {
+    this.layer?.end();
+    this.layer = null;
+    this.pageLayers = [];
     this.stopFitting?.();
     this.stopFitting = null;
   }
@@ -116,7 +175,19 @@ export class SheetForm {
     this.drag.destroy();
     this.close();
     this.overlay.removeEventListener('click', this.options.onClose);
+    this.options.popover.removeEventListener('click', this.onClick, true);
   }
+
+  /**
+   * A control that opens the sheet before its click, such as the grip of a table row, has that click land here.
+   * Any other click goes through, also one with no press before it: a screen reader or a switch may send only that.
+   */
+  private readonly onClick = (event: MouseEvent): void => {
+    if (this.openingPress?.click === event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
 
   /** Hands the visible part of the window to the stylesheet. */
   private readonly fit = (): void => {

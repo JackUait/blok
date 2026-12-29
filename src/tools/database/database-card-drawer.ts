@@ -70,6 +70,7 @@ import type { BuilderTabs, PageLayoutModuleEntry } from './page-layout-builder';
 import { PeekPagePan, pageColumnStart } from './peek-page-pan';
 import { dbMenuWidth, dbMenuWidthPx } from './database-menu-width';
 import { databaseMenu } from './database-menu-sheet';
+import { openLayer, type OpenLayer } from '../../components/utils/open-layers';
 
 /** Where a property made from a builder menu goes. */
 type AddedPlace = 'pin' | 'group' | 'page' | 'panel' | { sectionId: string };
@@ -632,6 +633,7 @@ export class DatabaseCardDrawer {
   /** The form that was asked for. A phone shows every form as one page and never changes this. */
   private wanted: OpenPagesIn = 'side';
   private onPhone = false;
+  private layer: OpenLayer | null = null;
   private backdrop: HTMLElement | null = null;
   private modeMenu: PopoverDesktop | null = null;
   /** The row whose holder is the shown page body. */
@@ -1105,6 +1107,7 @@ export class DatabaseCardDrawer {
   }
 
   close(): void {
+    this.endLayer();
     this.dropShell();
     // A reopen arms a new frame; the old one, left armed, would slide a destroyed drawer.
     if (this.openFrame !== null) cancelAnimationFrame(this.openFrame);
@@ -1182,6 +1185,7 @@ export class DatabaseCardDrawer {
   }
 
   destroy(): void {
+    this.endLayer();
     // destroy() below does every slide's cleanup itself.
     this.slides.forEach((cancel) => cancel());
     this.slides.clear();
@@ -2482,6 +2486,27 @@ export class DatabaseCardDrawer {
     this.syncActionsButton();
     this.syncFavoriteButton();
     this.syncDetailsDock();
+    this.syncLayer(drawer, resized);
+  }
+
+  /** A full page is no layer: it has a step of its own in the history (row-page-takeover.ts). */
+  private syncLayer(drawer: HTMLElement, resized: boolean): void {
+    const covers = this.mode === 'side' && this.onPhone;
+
+    if (!covers && this.mode !== 'center') {
+      // A window that only got wider keeps the layer: it goes once, when the row closes.
+      if (!resized || this.mode === 'full') {
+        this.endLayer();
+      }
+
+      return;
+    }
+    this.layer ??= openLayer({ kind: 'dialog', coversWindow: covers, element: drawer, from: [this.wrapper], close: () => this.close() });
+  }
+
+  private endLayer(): void {
+    this.layer?.end();
+    this.layer = null;
   }
 
   /** Back to the control that opened the page, or to its row when a redraw replaced it. */

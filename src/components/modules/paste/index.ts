@@ -883,7 +883,8 @@ export class Paste extends Module {
       this.selectDropped(BlockManager.blocks.filter(block => !before.has(block.id)));
     }
 
-    Toolbar.moveAndOpen(undefined, undefined, { place: 'before-paint' });
+    // Notion shows no + and ⋮⋮ after a file drop until the pointer moves.
+    Toolbar.hideUntilPointerMoves();
   };
 
   /**

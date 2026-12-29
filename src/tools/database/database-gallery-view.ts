@@ -15,6 +15,7 @@ import { getElementDirection } from '../../components/utils/direction';
 import { IconDotsHorizontal16, IconPencil16, IconPlus16 } from '../../components/icons';
 import { onHover } from '../../components/utils/tooltip';
 import { drawPictures, pictureOnFirstShow, watchPictures } from '../../components/utils/picture-when-shown';
+import { holdGutter, releaseGutter } from '../../components/utils/gutter-hold';
 import { onPropertyHover } from './property-hint';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { swallowClickAfterCancel } from './drag-click-guard';
@@ -94,6 +95,8 @@ interface DragState {
   fromGroupKey: string;
   startX: number;
   startY: number;
+  /** Where the last pointer move was. */
+  pointer: { x: number; y: number };
   active: boolean;
   /** A card and a side, or an empty group's grid (`inside`). */
   target: { card: HTMLElement; side: 'before' | 'after' | 'inside' } | null;
@@ -638,6 +641,7 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
       rowId,
       fromGroupKey: card.getAttribute('data-group-key') ?? '',
       startX: event.clientX,
+      pointer: { x: event.clientX, y: event.clientY },
       startY: event.clientY,
       active: false,
       target: null,
@@ -668,9 +672,11 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
       drag.carried = this.carriedCards(drag.card);
       drag.carried.forEach((card) => card.setAttribute('data-dragging', ''));
       drag.card.closest('[data-blok-database-gallery]')?.setAttribute('data-blok-database-dragging', '');
+      holdGutter();
       Object.assign(drag, this.createGhosts(drag));
     }
 
+    drag.pointer = { x: event.clientX, y: event.clientY };
     drag.copies.forEach((copy) => {
       Object.assign(copy.el.style, { left: `${event.clientX - drag.grabX + copy.dx}px`, top: `${event.clientY - drag.grabY + copy.dy}px` });
     });
@@ -867,12 +873,17 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
   };
 
   private endDrag(): void {
+    const drag = this.drag;
+
     this.drag?.target?.card.removeAttribute('data-drop');
     this.drag?.carried.forEach((card) => card.removeAttribute('data-dragging'));
     this.drag?.card.closest('[data-blok-database-gallery]')?.removeAttribute('data-blok-database-dragging');
     this.drag?.copies.forEach(({ el }) => el.remove());
     this.dropLine?.hide();
     this.drag = null;
+    if (drag?.active === true) {
+      releaseGutter(drag.pointer);
+    }
     document.removeEventListener('pointermove', this.onPointerMove);
     document.removeEventListener('pointerup', this.onPointerUp);
     document.removeEventListener('pointercancel', this.cancelDrag);

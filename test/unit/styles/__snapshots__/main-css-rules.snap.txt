@@ -10766,6 +10766,10 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   display: none;
 }
 
+:where([data-blok-tool="quote"] > [data-blok-nested-blocks] > * > [data-blok-toolbar]) [data-blok-toolbar-actions] {
+  padding-inline-end: 35px;
+}
+
 [data-blok-gutter-fade="a"] {
   animation: blok-gutter-in-a 200ms ease-out;
 }

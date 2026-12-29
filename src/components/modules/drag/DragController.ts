@@ -69,6 +69,7 @@ interface BoundHandlers {
   onMouseUp: (e: MouseEvent) => void;
   onKeyDown: (e: KeyboardEvent) => void;
   onKeyUp: (e: KeyboardEvent) => void;
+  onRightPress: (e: MouseEvent) => void;
 }
 
 /** `node` and its ancestors, up to but not including `stop`. */
@@ -612,12 +613,14 @@ export class DragController extends Module {
       onMouseUp: this.onMouseUp.bind(this),
       onKeyDown: this.onKeyDown.bind(this),
       onKeyUp: this.onKeyUp.bind(this),
+      onRightPress: this.onRightPress.bind(this),
     };
 
     document.addEventListener('mousemove', this.boundHandlers.onMouseMove);
     document.addEventListener('mouseup', this.boundHandlers.onMouseUp);
     document.addEventListener('keydown', this.boundHandlers.onKeyDown);
     document.addEventListener('keyup', this.boundHandlers.onKeyUp);
+    document.addEventListener('mousedown', this.boundHandlers.onRightPress, true);
   }
 
   private onMouseMove(e: MouseEvent): void {
@@ -2212,8 +2215,8 @@ export class DragController extends Module {
 
     if (pageDrop !== null) {
       this.stateMachine.drop();
-      void this.moveIntoPage(targetBlock, pageDrop.pageId, sourceBlocks);
-      this.cleanup(false, e.altKey);
+      this.settleGutterAfter(this.moveIntoPage(targetBlock, pageDrop.pageId, sourceBlocks));
+      this.cleanup();
 
       return;
     }
@@ -2237,12 +2240,12 @@ export class DragController extends Module {
       if (frozen !== null) {
         fadeFrozen(mount, frozen);
       }
-      this.cleanup(false, e.altKey);
+      this.cleanup();
       return;
     }
 
     if (e.altKey) {
-      void this.handleDuplicate(sourceBlocks, targetBlock, targetEdge, appendInto);
+      this.settleGutterAfter(this.handleDuplicate(sourceBlocks, targetBlock, targetEdge, appendInto));
     } else {
       this.handleDrop(sourceBlock, sourceBlocks, targetBlock, targetEdge, e.clientX, appendInto);
     }
@@ -2655,13 +2658,27 @@ export class DragController extends Module {
     }
 
     this.dropCaret();
-    this.Blok.Toolbar.moveAndOpen(this.blockUnderDropPoint() ?? sourceBlock, undefined, { place: 'before-paint' });
   }
 
   /**
-   * The block under the pointer where the drop happened: Notion's + and handle
-   * stay beside it, not beside the moved block.
+   * A drop whose blocks land or leave later: the + and ⋮⋮ are placed again once they did.
+   * @param landing - settles when the page has changed
    */
+  private settleGutterAfter(landing: Promise<void>): void {
+    const released = this.dropPoint;
+    const byTouch = this.touchDrag;
+
+    void landing.then(() => {
+      // The pointer may have moved on since; a finger leaves no pointer behind.
+      const point = byTouch ? released : this.Blok.UI.lastPointer ?? released;
+
+      if (point !== null) {
+        this.Blok.Toolbar.settleAt(point);
+      }
+    });
+  }
+
+  /** The block under the pointer where the press ended. */
   private blockUnderDropPoint(): Block | undefined {
     const point = this.dropPoint;
 
@@ -3149,8 +3166,6 @@ export class DragController extends Module {
     if (this.a11y) {
       this.a11y.announceDuplicateComplete(result.duplicatedBlocks);
     }
-
-    this.Blok.Toolbar.moveAndOpen(result.duplicatedBlocks[0], undefined, { place: 'before-paint' });
   }
 
   /**
@@ -3370,6 +3385,26 @@ export class DragController extends Module {
     }
   }
 
+  /**
+   * A right press during a drag changes nothing, as in Notion: without this it
+   * selects the word under the pointer and opens the + and ⋮⋮ beside its block.
+   * @param e - any press while a drag is tracked
+   */
+  private onRightPress(e: MouseEvent): void {
+    if (e.button !== 2 || !isActuallyDragging(this.stateMachine.getState())) {
+      return;
+    }
+
+    const swallow = (event: Event): void => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+
+    swallow(e);
+    // macOS sends it with the press, Windows after the release that ends the drag.
+    document.addEventListener('contextmenu', swallow, { capture: true, once: true });
+  }
+
   private setDuplicationMode(isDuplicating: boolean): void {
     const wrapper = this.Blok.UI.nodes.wrapper;
 
@@ -3441,6 +3476,7 @@ export class DragController extends Module {
       document.removeEventListener('mouseup', this.boundHandlers.onMouseUp);
       document.removeEventListener('keydown', this.boundHandlers.onKeyDown);
       document.removeEventListener('keyup', this.boundHandlers.onKeyUp);
+      document.removeEventListener('mousedown', this.boundHandlers.onRightPress, true);
       this.boundHandlers = null;
     }
 
@@ -3449,6 +3485,7 @@ export class DragController extends Module {
     this.sourceBlockDestroyUnsubs = [];
 
     const sourceBlock = this.stateMachine.getSourceBlock();
+    const dragged = isActuallyDragging(state);
     this.stateMachine.reset();
     this.lastPointer = null;
 
@@ -3460,11 +3497,18 @@ export class DragController extends Module {
       this.targetDetector.setTouchDrag(false);
     }
 
-    const blockAtPointer = this.blockUnderDropPoint();
+    const point = this.dropPoint;
+    const blockAtPointer = dragged ? undefined : this.blockUnderDropPoint();
 
     this.dropPoint = null;
 
     if (wasCancelled || skipToolbarReopen) {
+      return;
+    }
+
+    if (dragged && point !== null) {
+      this.Blok.Toolbar.settleAt(point);
+
       return;
     }
 

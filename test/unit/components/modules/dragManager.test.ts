@@ -141,6 +141,7 @@ const createDragManager = (overrides: ModuleOverrides = {}): DragManagerSetup =>
   const toolbar = {
     close: vi.fn(),
     moveAndOpen: vi.fn(),
+    settleAt: vi.fn(),
     skipNextSettingsToggle: vi.fn(),
   };
 
@@ -1240,7 +1241,7 @@ describe('DragManager', () => {
       document.dispatchEvent(createMouseEvent('mouseup'));
 
       expect(modules.Toolbar.skipNextSettingsToggle).toHaveBeenCalled();
-      expect(modules.Toolbar.moveAndOpen).toHaveBeenLastCalledWith(blocks[2], undefined, { place: 'before-paint' });
+      expect(modules.Toolbar.settleAt).toHaveBeenCalledTimes(1);
     });
 
     it('does not move block when dropped on itself', () => {

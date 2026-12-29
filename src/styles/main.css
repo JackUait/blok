@@ -663,6 +663,12 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   }
 }
 
+/* Notion moves the handle of a block in a quote 19px out, past the quote's bar. Padding, not a margin: over the
+   gap the pointer stays on the toolbar, so the quote does not take it on the way. Before "right" below, which wins. */
+:where([data-blok-tool="quote"] > [data-blok-nested-blocks] > * > [data-blok-toolbar]) [data-blok-toolbar-actions] {
+  padding-inline-end: 35px;
+}
+
 /* Notion fades the gutter in over 200ms ease-out, again on each new block, and the old one out where it was.
    Two names, so a flip of the attribute restarts the fade without a layout read. On the content, not the
    actions: those ride a sideways scroller, see ride-scroll.ts. */

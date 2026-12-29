@@ -1010,6 +1010,10 @@ export class KeyboardController extends Controller {
     // Asked only when nothing changed: after a change of many blocks the read styles the whole page.
     const isCaretInEditor = (): boolean => this.wrapperElement?.contains(window.getSelection()?.anchorNode ?? null) === true;
 
+    if (applied) {
+      Toolbar.hideUntilPointerMoves();
+    }
+
     // Notion says "Nothing to undo" only with the caret in the page (RM8), not with blocks block-selected (U121).
     if (!applied && direction === 'undo' && (BlockSelection.anyBlockSelected || !isCaretInEditor())) {
       return;

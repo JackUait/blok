@@ -20,7 +20,7 @@ const isColumnLayout = (block: BlockType): boolean => block.name === 'column' ||
 
 type ToolbarModuleMock = {
   close: Mock<() => void>;
-  moveAndOpenForMultipleBlocks: Mock<() => void>;
+  hideUntilPointerMoves: Mock<() => void>;
 };
 
 type InlineToolbarModuleMock = {
@@ -110,7 +110,7 @@ const createRectangleSelection = (overrides: PartialModules = {}): RectangleSele
 
   const toolbarMock: ToolbarModuleMock = {
     close: vi.fn<() => void>(),
-    moveAndOpenForMultipleBlocks: vi.fn<() => void>(),
+    hideUntilPointerMoves: vi.fn<() => void>(),
   };
 
   const inlineToolbarMock: InlineToolbarModuleMock = {
@@ -308,7 +308,7 @@ describe('RectangleSelection', () => {
       expect(announce).toHaveBeenCalledWith('a11y.blocksSelected', { politeness: 'polite' });
     });
 
-    it('stands the block hover down before anchoring the multi-block toolbar', () => {
+    it('leaves no + and handle after the release until the pointer moves', () => {
       const { rectangleSelection, modules } = createRectangleSelection({
         BlockSelection: {
           selectedBlocks: [
@@ -322,22 +322,7 @@ describe('RectangleSelection', () => {
 
       (rectangleSelection as unknown as { processMouseUp: () => void }).processMouseUp();
 
-      const disableHover = modules.UI?.disableHoverForCooldown as ReturnType<typeof vi.fn>;
-      const resetHover = modules.UI?.resetBlockHoverState as ReturnType<typeof vi.fn>;
-      const anchorToolbar = modules.Toolbar?.moveAndOpenForMultipleBlocks as ReturnType<typeof vi.fn>;
-
-      expect(disableHover).toHaveBeenCalled();
-      expect(resetHover).toHaveBeenCalled();
-
-      /**
-       * Order is the whole point: the lasso drags through the rows it selects,
-       * so a hover queued for the last of them would otherwise land after the
-       * toolbar is anchored and drag it off the first selected block.
-       */
-      expect(disableHover.mock.invocationCallOrder[0])
-        .toBeLessThan(anchorToolbar.mock.invocationCallOrder[0]);
-      expect(resetHover.mock.invocationCallOrder[0])
-        .toBeLessThan(anchorToolbar.mock.invocationCallOrder[0]);
+      expect(modules.Toolbar?.hideUntilPointerMoves).toHaveBeenCalledTimes(1);
     });
 
     it('does not announce a count when a single block is selected', () => {

@@ -929,6 +929,26 @@ describe('Toolbar move that waits for the paint', () => {
     left.paint();
     expect(left.h.toolbar.opened).toBe(false);
   });
+
+  it('is dropped by a hide until the pointer moves', () => {
+    const { h, paint } = waiting();
+
+    Object.assign(h.blok.UI, { forgetBlockHover: vi.fn() });
+    h.toolbar.hideUntilPointerMoves();
+    paint();
+
+    expect(h.toolbar.opened).toBe(false);
+  });
+
+  it('is dropped by a gesture that leaves the pointer over no block', () => {
+    const { h, paint } = waiting();
+
+    Object.assign(h.blok.UI, { forgetBlockHover: vi.fn(), ownerAtRest: () => null });
+    h.toolbar.settleAt({ x: 1, y: 1 });
+    paint();
+
+    expect(h.toolbar.opened).toBe(false);
+  });
 });
 
 describe('Toolbar block tunes toggler', () => {

@@ -237,6 +237,7 @@ type BlokMock = {
   };
   Toolbar: {
     close: Mock<() => void>;
+    hideUntilPointerMoves: Mock<() => void>;
   };
   I18n: {
     t: Mock<(key: string) => string>;
@@ -283,6 +284,7 @@ const createBlokMock = (config: Partial<BlokConfig> = {}): BlokMock => {
     setToBlock: vi.fn(),
   };
   const toolbar = {
+    hideUntilPointerMoves: vi.fn(),
     close: vi.fn(),
   };
   const i18n = {

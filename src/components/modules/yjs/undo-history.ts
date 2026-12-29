@@ -24,6 +24,7 @@ import {
 } from './grid-padding';
 import { CAPTURE_TIMEOUT_MS, TYPING_WINDOW_MS } from './serializer';
 import { putBackOrder } from './put-back-order';
+import { isFilledByTool } from './tool-filled';
 import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, OutsideResult, OutsideStepEffects, SingleMoveEntry, UndoScopeType } from './types';
 import { structureStamp } from '../../utils/block-structure';
 import { logLabeled } from '../../utils/logger';
@@ -1575,6 +1576,11 @@ export class UndoHistory {
     }
 
     if (node.id.client !== local) {
+      // Not passed over: nothing this replay deletes makes it content.
+      if (isFilledByTool(node)) {
+        return null;
+      }
+
       const isContent = !isPaddingCell((node.content as { type?: unknown }).type, this.isFiller)
         && !namesOnlyPaddingCells(node, this.isFiller)
         && !this.isCellIdentity(node)

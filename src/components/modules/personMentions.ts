@@ -3,6 +3,7 @@ import { DATA_ATTR } from '../constants/data-attributes';
 import { PERSON_MENTION_ATTR } from '../../shared/person-mention';
 import { PERSON_MENTION_AT_CLASSES, PERSON_MENTION_CLASSES } from '../../shared/tool-classes/person-mention';
 import type { MentionPerson } from '../../../types/configs/people';
+import { TODO_ASSIGNEE_SELECTOR } from './todoMeta';
 import { logLabeled } from '../utils/logger';
 import { PersonMentionCard, type PersonCardContent } from '../ui/person-mention-card';
 
@@ -16,7 +17,7 @@ export const PERSON_CHIP_SELECTOR = `span[${PERSON_MENTION_ATTR}]`;
 export class PersonMentions extends Module {
   private people: readonly MentionPerson[] | null = null;
   private loading: Promise<readonly MentionPerson[]> | null = null;
-  /** The last load failed: chips stop asking; the next "@" menu asks again. */
+  /** The last load failed: a paint stops asking; the next "@" menu or person picker asks again. */
   private failed = false;
   private readonly card = new PersonMentionCard((chip) => this.cardContent(chip));
 
@@ -70,7 +71,7 @@ export class PersonMentions extends Module {
     return this.people;
   }
 
-  /** Loads the host's people once. A failed load is asked again only by the next "@" menu. */
+  /** Loads the host's people once. A failed load is asked again only by the next "@" menu or person picker. */
   public load(): Promise<readonly MentionPerson[]> {
     const people = this.config.people;
 
@@ -97,6 +98,13 @@ export class PersonMentions extends Module {
     return this.loading;
   }
 
+  /** Loads the people for a paint; `repaint` shows them. Not after a failure: a paint would ask without end. */
+  public loadForPaint(): void {
+    if (this.people === null && !this.failed) {
+      void this.load();
+    }
+  }
+
   /** The person a chip names, if the host knows them. */
   public find(id: string): MentionPerson | undefined {
     return this.people?.find((person) => person.id === id);
@@ -104,8 +112,8 @@ export class PersonMentions extends Module {
 
   /** Paints the chips this editor owns, from DateMentions' scan. */
   public paint(chips: readonly HTMLElement[]): void {
-    if (chips.length > 0 && this.people === null && !this.failed) {
-      void this.load();
+    if (chips.length > 0) {
+      this.loadForPaint();
     }
     chips.forEach((chip) => this.paintChip(chip));
   }
@@ -145,9 +153,11 @@ export class PersonMentions extends Module {
     if (this.isDestroyed) {
       return;
     }
-    const wrapper = this.Blok.UI.nodes.wrapper;
+    const own = (selector: string): HTMLElement[] =>
+      Array.from(this.Blok.UI.nodes.wrapper.querySelectorAll<HTMLElement>(selector)).filter((element) => this.owns(element));
 
-    this.paint(Array.from(wrapper.querySelectorAll<HTMLElement>(PERSON_CHIP_SELECTOR)).filter((chip) => this.owns(chip)));
+    this.paint(own(PERSON_CHIP_SELECTOR));
+    this.Blok.TodoMeta.paint(own(TODO_ASSIGNEE_SELECTOR));
   }
 
   private owns(chip: Element): boolean {

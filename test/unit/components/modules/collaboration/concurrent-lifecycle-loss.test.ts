@@ -1860,6 +1860,94 @@ describe('collaboration lifecycle — losing work across connect, disconnect and
       expect(docTexts(peer.core)).toEqual(room.texts());
     }, 30_000);
 
+    describe('in a block that a peer deletes without having seen the words, once the peer undoes it', () => {
+      /** Two people. The other one gets nothing, and sends nothing, while offline. */
+      const pair = async (scope: string): Promise<{ room: Room; peer: Peer; other: Peer; setOnline: (online: boolean) => void }> => {
+        const { room, peer } = await joined(scope);
+        const other = await bootPeer(room, `${scope}-other`);
+
+        await waitConnected(room, other);
+        await settle(room);
+
+        return {
+          room, peer, other,
+          setOnline: (online) => {
+            const member = room.memberOf(other.socket());
+
+            expect(member, 'the other person is not connected').toBeDefined();
+            Object.assign(member ?? {}, { online });
+          },
+        };
+      };
+      const isGone = (room: Room, peer: Peer): boolean => !room.texts().join().includes('below') && !docTexts(peer.core).join().includes('below');
+      const comesBack = async (room: Room, other: Peer): Promise<void> => {
+        yjsOf(other).undo();
+        await converge(room, () => room.texts().join().includes('below NEW'), 'the block with the words');
+      };
+
+      it('has the words that were saved, when the delete came before the new copy', async () => {
+        const { room, peer, other, setOnline } = await pair('deleted-before');
+
+        setOnline(false);
+        yjsOf(peer).updateBlockData('b2', 'text', 'below NEW');
+        await converge(room, () => room.texts()[1] === 'below NEW', 'the words to be saved');
+        setOnline(true);
+        yjsOf(other).removeBlock('b2');
+        await converge(room, () => isGone(room, peer), 'the delete');
+        expect(isGone(room, peer), 'the block was not deleted').toBe(true);
+
+        await refuse(room, () => addLine(peer, 'refused', 'R'));
+        await arrive(room, () => !docTexts(peer.core).includes('R'));
+        await comesBack(room, other);
+
+        expect(room.texts()).toEqual(['shared', 'below NEW']);
+        expect(docTexts(peer.core)).toEqual(room.texts());
+        expect(docTexts(other.core)).toEqual(room.texts());
+      }, 30_000);
+
+      it.each(['before the refusal', 'after the refusal'])('has the words that were typed %s, when the delete came after the new copy', async (when) => {
+        const { room, peer, other, setOnline } = await pair(`deleted-after-${when.split(' ')[0]}`);
+        const write = (): void => yjsOf(peer).updateBlockData('b2', 'text', 'below NEW');
+
+        setOnline(false);
+        if (when === 'before the refusal') {
+          write();
+          await converge(room, () => room.texts()[1] === 'below NEW', 'the words to be saved');
+        }
+        await refuse(room, () => addLine(peer, 'refused', 'R'));
+        if (when === 'after the refusal') {
+          write();
+        }
+        await arrive(room, () => room.texts()[1] === 'below NEW' && !docTexts(peer.core).includes('R'));
+        expect(room.texts(), 'the words were not saved').toEqual(['shared', 'below NEW']);
+
+        setOnline(true);
+        yjsOf(other).removeBlock('b2');
+        await converge(room, () => isGone(room, peer), 'the delete');
+        expect(isGone(room, peer), 'the block was not deleted').toBe(true);
+        await comesBack(room, other);
+
+        expect(room.texts()).toEqual(['shared', 'below NEW']);
+        expect(docTexts(peer.core)).toEqual(room.texts());
+        expect(docTexts(other.core)).toEqual(room.texts());
+      }, 30_000);
+
+      it('does not have the refused words, which are offered', async () => {
+        const { room, peer, other } = await pair('deleted-refused');
+
+        await refuse(room, () => yjsOf(peer).updateBlockData('b2', 'text', 'below R'));
+        yjsOf(other).removeBlock('b2');
+        await converge(room, () => isGone(room, peer), 'the delete');
+        await arrive(room, () => isGone(room, peer));
+        yjsOf(other).undo();
+        await converge(room, () => room.texts().includes('below'), 'the block');
+
+        expect(room.texts()).toEqual(['shared', 'below']);
+        expect(docTexts(peer.core)).toEqual(room.texts());
+        expect((await wordsAside('deleted-refused')).join('')).toBe(' R');
+      }, 30_000);
+    });
+
     it('shows each person once, and keeps the others in view', async () => {
       const { room, peer } = await joined('presence');
       const other = await bootPeer(room, 'presence-other');

@@ -1057,6 +1057,7 @@ export class Saver extends Module {
   ): SaverValidatedData {
     const validated = {
       ...savedData,
+      data: block.dataForHost(savedData.data),
       isValid,
       parentId: effectiveParentId,
       contentIds: derivedContentIds,

@@ -643,6 +643,13 @@ export class Block extends EventsDispatcher<BlockEvents> {
     return isFunction((this.toolInstance as unknown as Record<string, unknown>).contentBlockIds);
   }
 
+  /** Saved data as a host may have it: some tools save more for the shared document than a host could load. */
+  public dataForHost(data: BlockToolData): BlockToolData {
+    const method = (this.toolInstance as unknown as Record<string, unknown>).dataForHost;
+
+    return isFunction(method) ? method.call(this.toolInstance, data) as BlockToolData : data;
+  }
+
   /** The blocks under this one that "Duplicate without content" leaves out; [] when none or the call throws. */
   public contentBlockIds(): string[] {
     const method = (this.toolInstance as unknown as Record<string, unknown>).contentBlockIds;

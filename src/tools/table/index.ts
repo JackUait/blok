@@ -150,6 +150,15 @@ export class Table implements BlockTool {
   private readonly repairIds = new Set<string>();
 
   /**
+   * The default grid drawn for a peer's table that has no rows yet. save() leaves
+   * it out while nobody changed it: that peer sends the rows.
+   */
+  private gridDrawnForPeer: string | null = null;
+
+  /** See `TableCellBlocksOptions.removedHere`. */
+  private readonly removedHere = new Set<string>();
+
+  /**
    * A peer's table arrived without some row or column ids, and the model made
    * them up. They go back to the shared doc once, or a peer's write is paired
    * with the wrong row.
@@ -1088,13 +1097,12 @@ export class Table implements BlockTool {
     // A document render runs inside the sync window too, so a dangling
     // reference is kept like a replay's and must be filled the same way.
     if (this.api.blocks.isSyncingFromYjs) {
-      // Cells still empty then have no author left (a stored table without
-      // rows): stand-ins, of which peers keep one.
-      const unfilled = this.isNewTable && this.api.blocks.isApplyingRemoteChange
-        ? this.model.snapshot().content.flat().filter(isCellWithBlocks).map(cell => cellKey(cell.rowId ?? '', cell.id ?? ''))
-        : [];
+      if (this.isNewTable && this.api.blocks.isApplyingRemoteChange) {
+        this.cellBlocks?.leaveCellsToPeer();
+        this.gridDrawnForPeer = JSON.stringify(this.model.snapshot().content);
+      }
 
-      this.fillUnresolvedCellsAfterSync(this.setDataGeneration, SYNC_SETTLE_MAX_FRAMES, undefined, new Set(unfilled));
+      this.fillUnresolvedCellsAfterSync(this.setDataGeneration, SYNC_SETTLE_MAX_FRAMES);
     }
 
     // A table rendered hidden (inside a collapsed toggle) measures 0px columns.
@@ -1348,9 +1356,10 @@ export class Table implements BlockTool {
 
         const filtered = cell.blocks.filter(blockId => {
           const block = this.api.blocks.getById?.(blockId);
+          const isAwaited = this.cellBlocks?.isAwaitedFromPeer(blockId) === true;
 
           if (block == null) {
-            return false;
+            return isAwaited;
           }
 
           const parentId = block.parentId ?? '';
@@ -1369,13 +1378,13 @@ export class Table implements BlockTool {
             `[data-blok-id="${CSS.escape(blockId)}"]`
           ) != null;
 
-          if (parentId === '' && mountedHere) {
+          if (parentId === '' && mountedHere && !isAwaited) {
             this.api.blocks.setBlockParent(blockId, tableId);
 
             return true;
           }
 
-          return false;
+          return isAwaited;
         });
 
         // Recover from a stale model snapshot: if the model says this cell is
@@ -1431,7 +1440,30 @@ export class Table implements BlockTool {
       })
     );
 
+    if (this.gridDrawnForPeer !== null && JSON.stringify(data.content) === this.gridDrawnForPeer) {
+      data.content = [];
+    }
+
     return data;
+  }
+
+  /**
+   * save() names lines a peer has not sent yet, for the shared document. A host
+   * could not load them: they are missing, or still another table's.
+   * @param data - what save() returned
+   */
+  public dataForHost(data: TableData): TableData {
+    const isOurs = (id: string): boolean => this.cellBlocks?.isAwaitedFromPeer(id) !== true;
+    const { content } = data;
+
+    if (!Array.isArray(content) || content.every(row => row.every(cell => !isCellWithBlocks(cell) || cell.blocks.every(isOurs)))) {
+      return data;
+    }
+
+    return {
+      ...data,
+      content: content.map(row => row.map(cell => (isCellWithBlocks(cell) ? { ...cell, blocks: cell.blocks.filter(isOurs) } : cell))),
+    };
   }
 
   /**
@@ -1532,6 +1564,7 @@ export class Table implements BlockTool {
 
     this.initialContent = normalized.content;
     this.model.replaceAll(normalized);
+    this.gridDrawnForPeer = null;
 
     // Only the core block holder draws full width (see rendered()).
     if (this.block) {
@@ -1992,6 +2025,7 @@ export class Table implements BlockTool {
       isStructuralOpActive: () => this.structuralOpDepth > 0,
       onCellReferenceDropped: () => this.block?.dispatchChange({ textUnchanged: true }),
       repairIds: this.repairIds,
+      removedHere: this.removedHere,
       convertedBlocks: this.convertedBlocks,
       paddedFillIds: this.paddedFillIds,
     });

@@ -70,6 +70,7 @@ const createBlockMock = (options: BlockMockOptions): BlockMock => {
   const block = {
     id: options.id,
     name: options.tool,
+    dataForHost: (data: unknown): unknown => data,
     save: saveMock,
     validate: validateMock,
     parentId: options.parentId ?? null,
@@ -642,6 +643,7 @@ describe('Saver module', () => {
     const sanitizeBlocksSpy = vi.spyOn(sanitizer, 'sanitizeBlocks');
 
     const failingBlock = {
+      dataForHost: (data: unknown): unknown => data,
       save: vi.fn().mockRejectedValue(error),
       validate: vi.fn(),
     } as unknown as Block;

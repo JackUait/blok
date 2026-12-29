@@ -91,6 +91,7 @@ const createBlockMock = (options: BlockMockOptions): BlockMock => {
   const block = {
     id: options.id,
     name: options.tool,
+    dataForHost: (data: unknown): unknown => data,
     save: saveMock,
     validate: validateMock,
     parentId: options.parentId ?? null,

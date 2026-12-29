@@ -115,6 +115,8 @@ interface TableCellBlocksOptions {
    * not by this object: a setData rebuild replaces this object.
    */
   repairIds?: Set<string>;
+  /** Blocks this editor removed, by hand or by undo. Owned by the table, like `repairIds`. */
+  removedHere?: Set<string>;
   /** Stand-ins this editor put in cells a merge padded. Owned by the table, like `repairIds`. */
   paddedFillIds?: Set<string>;
   /** Blocks this editor made from legacy cell text, by id. Owned by the table, like `repairIds`. */
@@ -206,7 +208,20 @@ export class TableCellBlocks {
   /** Keys like fallbackTexts, for a peer's cell: that peer writes the text, so this editor adds nothing. */
   private readonly peerFallbackCells = new Set<string>();
 
+  /**
+   * Lines a peer's grid names that are not here yet. That peer sends them, so this
+   * editor adds nothing for them, and save() keeps the names: core writes a drawn
+   * table back, and a grid without them would erase the peer's. A line leaves
+   * this set once it is ours or has left its cell, or save() would keep a stale name.
+   */
+  private readonly awaitedFromPeer = new Set<string>();
+
+  /** Cells with no line because a peer has not sent one. A press in one makes it. */
+  private readonly cellsLeftToPeer = new WeakSet<HTMLElement>();
+
   private readonly repairIds: Set<string>;
+
+  private readonly removedHere: Set<string>;
 
   private readonly convertedBlocks: Map<string, ConvertedBlock>;
 
@@ -221,6 +236,7 @@ export class TableCellBlocks {
     this.isStructuralOpActive = options.isStructuralOpActive ?? (() => false);
     this.onCellReferenceDropped = options.onCellReferenceDropped;
     this.repairIds = options.repairIds ?? new Set();
+    this.removedHere = options.removedHere ?? new Set();
     this.convertedBlocks = options.convertedBlocks ?? new Map<string, ConvertedBlock>();
     this.paddedFillIds = options.paddedFillIds ?? new Set();
 
@@ -1095,6 +1111,10 @@ export class TableCellBlocks {
         const mountedIds = mounted?.mountedIds ?? [];
         const replacements = mounted?.replacements ?? new Map<string, string>();
         const kept = referencedBlockIds?.filter(id => mounted?.dropped.has(id) !== true) ?? [];
+
+        if (this.api.blocks.isApplyingRemoteChange) {
+          this.awaitFromPeer(cell, kept, mounted);
+        }
         // A cell whose every id was dropped is an empty cell, not one awaiting blocks.
         const listedIds = kept.length > 0 ? kept : null;
 
@@ -1321,7 +1341,7 @@ export class TableCellBlocks {
       const key = JSON.stringify(ids);
       const text = this.fallbackTexts.get(key);
 
-      if (this.peerFallbackCells.has(key)) {
+      if (this.peerFallbackCells.has(key) || ids.some(id => this.isAwaitedFromPeer(id))) {
         return;
       }
 
@@ -1673,6 +1693,14 @@ export class TableCellBlocks {
         && !this.mountedThisPass.has(blockId);
 
       const needsDuplicate = (nestedContainer !== null && !strandedInPreviousRender && !parkedBySync) || hasDifferentOwner;
+
+      // A peer's copied table names the source's lines until the write that names
+      // its own arrives, and again while its undo comes in. A copy made here
+      // would reach the shared doc, and that peer's undo never removes it.
+      if (needsDuplicate && this.api.blocks.isApplyingRemoteChange) {
+        continue;
+      }
+
       const link = needsDuplicate ? this.copyAsLink(block.name, block.preservedData) : undefined;
 
       if (link === null) {
@@ -1806,7 +1834,10 @@ export class TableCellBlocks {
 
     // insertBefore(el, null) is equivalent to appendChild
     container.insertBefore(block.holder, nextSiblingHolder);
-    this.api.blocks.setBlockParent(blockId, this.tableBlockId);
+    // An older editor sends an awaited line and its parent as two writes; the second is that peer's.
+    if (!this.isAwaitedFromPeer(blockId) || !this.api.blocks.isApplyingRemoteChange) {
+      this.api.blocks.setBlockParent(blockId, this.tableBlockId);
+    }
     this.stripPlaceholders(container);
   }
 
@@ -2070,6 +2101,8 @@ export class TableCellBlocks {
    * When a block is removed, ensure no cell is left empty.
    */
   private handleBlockMutation = (data: unknown): void => {
+    this.rememberRemovedHere(data);
+
     // While a structural op (setData / paste / row-col change) is rebuilding
     // the table, defer events so they don't operate on stale DOM. EXCEPT for
     // Yjs replay: an undo/redo that restores a previously-owned cell block
@@ -2325,6 +2358,21 @@ export class TableCellBlocks {
     }
   };
 
+  /** Runs before events are deferred: a row delete drops its deferred events. */
+  private rememberRemovedHere(data: unknown): void {
+    if (!this.isBlockMutationEvent(data)) {
+      return;
+    }
+
+    const { type, detail } = data.event;
+
+    if (type === 'block-removed' && detail.replaySource !== 'remote') {
+      this.removedHere.add(detail.target.id);
+    } else if (type === 'block-added') {
+      this.removedHere.delete(detail.target.id);
+    }
+  }
+
   /**
    * Handle a block-removed event: update the model and schedule an empty-cell check.
    */
@@ -2359,6 +2407,7 @@ export class TableCellBlocks {
    */
   private dropBlockFromCell(row: number, col: number, blockId: string, promoted: readonly string[] = []): HTMLElement | null {
     this.model.removeBlockFromCell(row, col, blockId);
+    this.awaitedFromPeer.delete(blockId);
     this.signalCellReferenceDropped();
     const affectedCell = this.getCell(row, col);
 
@@ -2879,6 +2928,50 @@ export class TableCellBlocks {
   }
 
   /**
+   * @param cell - a cell of the grid a peer wrote
+   * @param ids - the lines that grid names in the cell
+   * @param mounted - what this editor could draw of them
+   */
+  private awaitFromPeer(cell: HTMLElement, ids: readonly string[], mounted: { mountedIds: string[]; replacements: Map<string, string> } | null): void {
+    // A line deleted here never comes: the peer's grid write won over the delete.
+    ids.filter(id => mounted?.mountedIds.includes(id) !== true && mounted?.replacements.has(id) !== true && !this.removedHere.has(id))
+      .forEach(id => this.awaitedFromPeer.add(id));
+
+    if ((mounted?.mountedIds.length ?? 0) === 0) {
+      this.cellsLeftToPeer.add(cell);
+    }
+  }
+
+  /** True for a line only a peer's grid names so far; see `awaitedFromPeer`. */
+  public isAwaitedFromPeer(blockId: string): boolean {
+    if (this.awaitedFromPeer.size > 0 && this.api.blocks.getById?.(blockId)?.parentId === this.tableBlockId) {
+      this.awaitedFromPeer.delete(blockId);
+    }
+
+    return this.awaitedFromPeer.has(blockId);
+  }
+
+  /** The peer that added this table sends the lines of every cell. */
+  public leaveCellsToPeer(): void {
+    this.gridElement.querySelectorAll<HTMLElement>(`[${CELL_ATTR}]`).forEach(cell => this.cellsLeftToPeer.add(cell));
+  }
+
+  /** A cell whose lines never came from their peer gets one when the user wants to type there. */
+  private fillPressedCell(cell: HTMLElement): void {
+    if (!this.cellsLeftToPeer.has(cell)) {
+      return;
+    }
+
+    this.ensureCellHasBlock(cell);
+
+    const made = cell.querySelector(`[${CELL_BLOCKS_ATTR}] [data-blok-id]`)?.getAttribute('data-blok-id');
+
+    if (made) {
+      this.api.caret.setToBlock(made, 'end');
+    }
+  }
+
+  /**
    * Handle clicks on blank cell space.
    * When a click lands on the cell or blocks container (not on block content),
    * set the caret to the end of the last block in that cell.
@@ -2932,6 +3025,8 @@ export class TableCellBlocks {
     const lastHolder = blockHolders[blockHolders.length - 1];
 
     if (!lastHolder) {
+      this.fillPressedCell(cell);
+
       return;
     }
 

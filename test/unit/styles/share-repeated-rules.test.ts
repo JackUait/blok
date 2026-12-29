@@ -1,3 +1,5 @@
+import { runInNewContext } from 'node:vm';
+
 import { describe, expect, it } from 'vitest';
 
 import { shareRepeatedRules } from '../../../scripts/scope-utilities/share-repeated-rules.mjs';
@@ -9,7 +11,7 @@ const contrast = tokens('contrast');
 const sheet = `.a{color:red}@media (prefers-color-scheme:dark){.b{${night}}}.c{${night}}`
   + `@media (prefers-contrast:more){.d{${contrast}}}.e:before{content:"\\2022 \`$"}.f{${contrast}}.g{${night}}.h{${tokens('once')}}`;
 
-const run = (code: string): unknown => new Function(code.replace('export default', 'return'))();
+const run = (code: string): unknown => runInNewContext(code.replace('export default ', ''));
 
 describe('shareRepeatedRules', () => {
   it('gives the same sheet, with each long repeated block written once', () => {

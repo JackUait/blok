@@ -44,6 +44,8 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
   const paragraphIconsHost = path.join(srcDir, 'components', 'utils', 'tw.ts');
   // name -> TS source of that one export, with the local helpers it reaches
   let modules = new Map();
+  // icon name -> the icon it is a second name for
+  let sameAs = new Map();
   // module id -> icon names its source mentions
   const mentions = new Map();
   let coreIcons = null;
@@ -102,6 +104,7 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
       return [...helpers].filter(([helper]) => found.has(helper)).map(([, helperText]) => helperText);
     };
 
+    sameAs = new Map([...aliases].filter(([, name]) => exports.has(name)));
     modules = new Map([...exports].map(([name, text]) => {
       // An alias names another export, which lives in its own module.
       const target = exports.has(aliases.get(name)) ? [`import { ${aliases.get(name)} } from ${JSON.stringify(PREFIX + aliases.get(name))};`] : [];
@@ -149,7 +152,9 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
   };
 
   // Icons these modules name. Source words can over-count (a use the minifier drops), never under-count.
-  const iconsNamedBy = (ids) => new Set([...ids].flatMap((id) => [...(mentions.get(id) ?? [])]));
+  // A second name needs its icon too, or a lazy file that uses the name imports the file of the icon.
+  const iconsNamedBy = (ids) => new Set([...ids].flatMap((id) => [...(mentions.get(id) ?? [])])
+    .flatMap((name) => (sameAs.has(name) ? [name, sameAs.get(name)] : [name])));
 
   // The file of each icon the start draws: shared when code outside the start draws it too.
   const groupsOfToolIcons = (ctx) => {

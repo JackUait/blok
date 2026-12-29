@@ -1226,9 +1226,11 @@ describe('lazy stylesheets stay out of the startup closure', () => {
   // inside @media or @layer would cut that block in two.
   // A late sheet is cut at its own part markers in the same way.
   const cssIn = (code: string): string => {
-    const start = code.indexOf('/*! tailwindcss')
+    // share-repeated-rules.mjs joins the sheet from strings and the blocks they share.
+    const [joined] = /^[^`]*(?:`\+[\w$]+\+`[^`]*)*/.exec(code.slice(code.indexOf('/*! tailwindcss'))) ?? ['']
+    const blocks = new Map([...code.matchAll(/([\w$]+)=`(--blok-[^`]{1000,})`/g)].map(([, name, block]) => [name, block]))
 
-    return code.slice(start, code.indexOf('`', start))
+    return joined.replace(/`\+([\w$]+)\+`/g, (_, name: string) => blocks.get(name) ?? '')
   }
   const sheetWith = (text: string): string => {
     const code = chunkFiles().map((file) => readFileSync(file, 'utf-8')).find((one) => one.includes('/*! tailwindcss') && one.includes(text))

@@ -45,6 +45,7 @@ const arrive = async (): Promise<void> => {
   await vi.waitFor(() => expect(download.arrive).not.toBeNull());
   await settle();
   download.arrive?.();
+  await vi.dynamicImportSettled();
   await settle();
 };
 

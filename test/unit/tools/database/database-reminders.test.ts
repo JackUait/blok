@@ -144,6 +144,9 @@ describe('a reminder on a date with no time zone, seen from two zones', () => {
     process.env.TZ = zone;
     vi.resetModules();
     const fresh = await import('./structure-harness');
+    const cells = await import('./cells/helpers');
+
+    await cells.loadCellEditors();
     const onReminderDue = vi.fn();
     const { tool } = fresh.buildDatabase(doc, 'db', zonelessData(), { reminders: { onReminderDue } });
 

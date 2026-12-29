@@ -339,8 +339,9 @@ export class RectangleSelection extends Module {
     ];
 
     // A column's empty area and a column list's padding are no block's content:
-    // Notion starts a box selection there.
-    const startsOnColumnLayout = this.isColumnLayout(this.Blok.BlockManager.getBlockByChildNode(elemWhereSelectionStart));
+    // Notion starts a box selection there. Its own ⋮⋮ drags it instead.
+    const startsOnToggler = elemWhereSelectionStart.closest(createSelector(DATA_ATTR.settingsToggler)) !== null;
+    const startsOnColumnLayout = !startsOnToggler && this.isColumnLayout(this.Blok.BlockManager.getBlockByChildNode(elemWhereSelectionStart));
 
     this.startedOnColumnLayout = startsOnColumnLayout;
     const startsInSelectorToAvoid = !startsOnColumnLayout && selectorsToAvoid.some((selector) => !!elemWhereSelectionStart.closest(selector));

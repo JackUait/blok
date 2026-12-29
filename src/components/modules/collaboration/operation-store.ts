@@ -1,7 +1,7 @@
 import * as Y from 'yjs';
 
 import * as idb from './idb';
-import type { QuarantineFilter, SessionProtocol, WorkingSetTag } from './types';
+import type { HeldReplacement, QuarantineFilter, SessionProtocol, WorkingSetTag } from './types';
 
 /**
  * Lineage is compared by EQUALITY and must look like the server's: 32 lower-hex
@@ -14,6 +14,18 @@ export const SUPPORTED_FORMAT = 2;
 
 /** What an outbox row without a `format` field was written in: the build before the stamp. */
 const UNSTAMPED_FORMAT = 1;
+
+/**
+ * A row that waits behind a refused change. Any number but the supported one:
+ * a build that knows no held rows then quarantines the row and never sends it.
+ * A server parks a change without its base and still acknowledges it.
+ */
+const HELD_FORMAT = 1002;
+
+/** `meta` key that tells a tab, by its writer name, that one of its changes was refused. */
+const refusedKey = (writer: string): string => `refused:${writer}`;
+
+const tabLock = (writer: string): string => `blok-ops-tab:${writer.split('.')[0]}`;
 
 /** Rows under one lineage before they are merged into a single update. */
 const DEFAULT_COMPACTION_THRESHOLD = 500;
@@ -179,6 +191,18 @@ export interface OperationStore {
     filter?: QuarantineFilter
   ) => Promise<number>;
 
+  /** See `CollabOutbox.refuseOne`. Also drops the cached copy, which holds the refused change. */
+  refuseOne: (operationId: string, reason: string, snapshot: Uint8Array | null) => Promise<boolean>;
+
+  /** See `CollabOutbox.heldRows`. */
+  heldRows: () => PendingOperation[];
+
+  /** See `CollabOutbox.replaceHeld`. */
+  replaceHeld: (replacements: readonly HeldReplacement[], reason: string) => Promise<void>;
+
+  /** See `CollabOutbox.wasRefusedElsewhere`. */
+  wasRefusedElsewhere: () => Promise<boolean>;
+
   stats: () => Promise<OperationStoreStats>;
 
   /**
@@ -303,6 +327,13 @@ const toPendingOperation = (key: IDBValidKey, value: unknown): PendingOperation 
     bytes: payload,
     createdAt: typeof createdAt === 'number' ? createdAt : 0,
   };
+};
+
+/** Which tab wrote a stored row; null for a build that did not say. */
+const writerOf = (value: unknown): string | null => {
+  const writer = typeof value === 'object' && value !== null ? (value as Record<string, unknown>).writer : undefined;
+
+  return typeof writer === 'string' ? writer : null;
 };
 
 /** One CSPRNG-drawn 128-bit id, lowercase hex. Never regenerated on retry. */
@@ -442,6 +473,17 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
     memory: PendingOperation[];
     /** This tab's edits without an acknowledgement, from before they are stored. */
     own: PendingOperation[];
+    /** Rows of a closed tab that this one took over, to hold with its own. */
+    takenOver: PendingOperation[];
+    /** A change of this tab was refused: its rows wait for `replaceHeld`. */
+    holding: boolean;
+    /** Names this tab's rows. A new name after each refusal, so a late row of the old document is told apart. */
+    writer: string;
+    writers: number;
+    /** Writers whose later rows may build on a refused change. */
+    refusedWriters: Set<string>;
+    /** Lets go of the lock that says this tab is open. */
+    leaveTab: (() => void) | null;
     /** The outbox starts with a row from before this tab, or nobody looked yet. */
     olderWaits: boolean;
     /** Bytes of each outbox row by its key, null for a row that is not an edit. A stored row never changes. */
@@ -463,6 +505,12 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
     rows: 0,
     memory: [],
     own: [],
+    takenOver: [],
+    holding: false,
+    writer: newOperationId(),
+    writers: 0,
+    refusedWriters: new Set(),
+    leaveTab: null,
     olderWaits: true,
     sizes: new Map(),
     memoryOrder: 0,
@@ -511,6 +559,122 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
     }
 
     return state.lineage;
+  };
+
+  /** Holds a lock for as long as this tab is open, so another tab knows whose rows still have an owner. */
+  const enterTab = (): void => {
+    if (state.leaveTab !== null || locks === null) {
+      return;
+    }
+
+    const left = new Promise<void>((resolve) => {
+      state.leaveTab = resolve;
+    });
+
+    void locks.request(tabLock(state.writer), { ifAvailable: true }, () => left).catch(() => undefined);
+  };
+
+  /** Whether the tab behind a writer name is still open. Without locks nobody can say, so it counts as closed. */
+  const isTabOpen = async (writer: string): Promise<boolean> => {
+    if (locks === null) {
+      return false;
+    }
+
+    const answer = { open: false };
+
+    await locks.request(tabLock(writer), { ifAvailable: true }, async (lock) => {
+      answer.open = lock === null;
+    });
+
+    return answer.open;
+  };
+
+  /** The writers for which `isTabOpen` says no. */
+  const closedAmong = async (writers: Iterable<string>): Promise<Set<string>> => {
+    const closed = new Set<string>();
+
+    for (const writer of new Set(writers)) {
+      if (writer.split('.')[0] !== state.writer.split('.')[0] && !(await isTabOpen(writer))) {
+        closed.add(writer);
+      }
+    }
+
+    return closed;
+  };
+
+  const quarantineRow = (store: IDBObjectStore, row: PendingOperation, reason: string, bytes = row.bytes): void => {
+    store.add({
+      kind: 'operation',
+      lineage: row.lineage,
+      reason,
+      operationId: row.operationId,
+      localOrder: row.localOrder,
+      bytes,
+      quarantinedAt: Date.now(),
+    });
+  };
+
+  /**
+   * Walks every outbox row inside one transaction.
+   * @param store - the outbox of that transaction
+   * @param fail - aborts it
+   * @param visit - sees one row; writes must be issued before it returns
+   * @param done - runs once behind the last row
+   */
+  const walkRows = (
+    store: IDBObjectStore,
+    fail: (error: unknown) => void,
+    visit: (row: PendingOperation, cursor: IDBCursorWithValue) => void,
+    done: () => void = () => undefined
+  ): void => {
+    const walk = store.openCursor();
+
+    walk.onsuccess = () => {
+      try {
+        const cursor = walk.result;
+
+        if (cursor === null) {
+          done();
+
+          return;
+        }
+
+        const row = toPendingOperation(cursor.key, cursor.value);
+
+        if (row !== null) {
+          visit(row, cursor);
+        }
+        cursor.continue();
+      } catch (error) {
+        fail(error);
+      }
+    };
+  };
+
+  /** Rows a closed tab left held can no longer be written anew: only it had the document. */
+  const sweepHeld = async (db: IDBDatabase): Promise<void> => {
+    const [reading] = idb.transact(db, [OUTBOX_STORE], 'readonly');
+    const pairs = await idb.getAllKeysValues(reading);
+    const held = pairs.filter(({ v }) => (v as { format?: unknown } | null)?.format === HELD_FORMAT);
+
+    if (held.length === 0) {
+      return;
+    }
+
+    const closed = await closedAmong(held.flatMap(({ v }) => writerOf(v) ?? []));
+    const [outboxStore, quarantineStore, metaStore] = idb.transact(db, [OUTBOX_STORE, QUARANTINE_STORE, META_STORE]);
+
+    await commitTogether(outboxStore.transaction, (fail) => {
+      walkRows(outboxStore, fail, (row, cursor) => {
+        const writer = writerOf(cursor.value);
+
+        if (row.format === HELD_FORMAT && (writer === null || closed.has(writer))) {
+          quarantineRow(quarantineStore, row, 'refused-before-reload');
+          cursor.delete();
+        }
+      });
+      closed.forEach((writer) => metaStore.delete(refusedKey(writer)));
+    });
   };
 
   /** Forgets the session. Editing resumes at the next `recordSession`. */
@@ -693,21 +857,25 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
     const allocated: { request: IDBRequest<IDBValidKey> | null } = { request: null };
 
     await commitTogether(updatesStore.transaction, () => {
-      updatesStore.add({
-        lineage: operation.lineage,
-        bytes: operation.bytes,
-      });
+      // The copy was dropped with the refused change, and this one builds on it.
+      if (!state.holding) {
+        updatesStore.add({
+          lineage: operation.lineage,
+          bytes: operation.bytes,
+        });
+      }
       allocated.request = outboxStore.add({
         operationId: operation.operationId,
         lineage: operation.lineage,
         format: operation.format,
         bytes: operation.bytes,
         createdAt: operation.createdAt,
+        writer: state.writer,
       });
       commitNow(updatesStore.transaction);
     });
 
-    state.rows += 1;
+    state.rows += state.holding ? 0 : 1;
 
     const key = allocated.request?.result;
 
@@ -768,6 +936,38 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
     return rows;
   };
 
+  /** The oldest row that does not wait behind a refused change. */
+  const firstSendable = (store: IDBObjectStore): Promise<PendingOperation | null> => new Promise((resolve, reject) => {
+    const walk = store.openCursor();
+
+    walk.onerror = () => reject(walk.error ?? new Error('the outbox could not be read'));
+    walk.onsuccess = () => {
+      const cursor = walk.result;
+
+      if (cursor === null) {
+        resolve(null);
+
+        return;
+      }
+
+      const row = toPendingOperation(cursor.key, cursor.value);
+
+      if (row === null || (row.format !== HELD_FORMAT && !state.refusedWriters.has(writerOf(cursor.value) ?? ''))) {
+        resolve(row);
+
+        return;
+      }
+      cursor.continue();
+    };
+  });
+
+  /** This tab's rows wait from now on. Runs inside the queue. */
+  const startHolding = (): void => {
+    state.holding = true;
+    state.rows = 0;
+    state.refusedWriters.add(state.writer);
+  };
+
   return {
     open: async () => {
       if (options.offlineScope === null) {
@@ -800,6 +1000,8 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
 
         return null;
       }
+
+      await sweepHeld(state.db).catch(() => undefined);
 
       if (typeof BroadcastChannel !== 'undefined') {
         state.channel = new BroadcastChannel(dbName);
@@ -873,6 +1075,14 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
         const db = state.db;
 
         if (db === null) {
+          state.lineage = tag.lineage;
+          state.protocol = protocol;
+
+          return;
+        }
+
+        // The document still holds the refused change, so a copy of it must not be stored.
+        if (state.holding) {
           state.lineage = tag.lineage;
           state.protocol = protocol;
 
@@ -967,6 +1177,7 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
           }
 
           operation.lineage = lineage;
+          operation.format = state.holding ? HELD_FORMAT : SUPPORTED_FORMAT;
           const db = state.db;
 
           if (db === null) {
@@ -976,6 +1187,7 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
 
             return operation;
           }
+          enterTab();
 
           try {
             operation.localOrder = await writeLocalRows(db, operation);
@@ -1039,7 +1251,7 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
         // Unlike a local edit, an inbound update legitimately arrives with no
         // lineage — between a reset and the control frame that names the next
         // one — and there is nothing to stamp it with.
-        if (lineage === null || db === null) {
+        if (lineage === null || db === null || state.holding) {
           return;
         }
 
@@ -1064,24 +1276,23 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
       const db = state.db;
 
       if (db === null) {
-        return state.memory[0] ?? null;
+        return state.holding ? null : state.memory[0] ?? null;
       }
 
       // Taken before the read: a row stored while it runs is not in its answer.
       const stored = new Set(state.own.filter((one) => one.localOrder > 0));
       const [store] = idb.transact(db, [OUTBOX_STORE], 'readonly');
-      const cursor = await read(store.openCursor());
-      const oldest = cursor === null ? null : toPendingOperation(cursor.key, cursor.value);
+      const oldest = await firstSendable(store);
       const before = oldest?.localOrder ?? Infinity;
 
       state.olderWaits = oldest !== null && !state.own.some((one) => one.operationId === oldest.operationId);
       // A stored row that is no longer there was sent by another tab.
-      state.own = state.own.filter((one) => !stored.has(one) || one.localOrder >= before);
+      state.own = state.holding ? state.own : state.own.filter((one) => !stored.has(one) || one.localOrder >= before);
 
       return oldest;
     },
 
-    unsent: () => (state.storageUnavailable || state.poisoned || (state.db !== null && state.olderWaits) ? [] : [ ...state.own ]),
+    unsent: () => (state.holding || state.storageUnavailable || state.poisoned || (state.db !== null && state.olderWaits) ? [] : [ ...state.own ]),
 
     acknowledge: async (operationId) => {
       state.own = state.own.filter((one) => one.operationId !== operationId);
@@ -1200,6 +1411,183 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
       return counter.moved;
     }),
 
+    refuseOne: async (operationId, reason, snapshot) => {
+      state.own = state.own.filter((row) => row.operationId !== operationId);
+
+      return enqueue(async () => {
+        const db = state.db;
+
+        if (db === null) {
+          const refused = state.memory.filter((row) => row.operationId === operationId).length;
+
+          state.memory = state.memory.filter((row) => row.operationId !== operationId);
+          state.memoryQuarantined += refused;
+          state.holding = true;
+
+          return true;
+        }
+
+        const [reading] = idb.transact(db, [OUTBOX_STORE], 'readonly');
+        const value: unknown = await read(reading.index(BY_OPERATION_ID).get(operationId));
+        const writer = writerOf(value);
+
+        // Another tab got the same refusal first, and has done the rest.
+        if (value === undefined) {
+          return false;
+        }
+
+        const isClosed = writer !== null && writer !== state.writer && (await closedAmong([writer])).has(writer);
+        const isMine = writer === null || writer === state.writer || isClosed;
+        const takenOver: PendingOperation[] = [];
+        const [outboxStore, quarantineStore, updatesStore, metaStore] =
+          idb.transact(db, [OUTBOX_STORE, QUARANTINE_STORE, UPDATES_STORE, META_STORE]);
+
+        await commitTogether(outboxStore.transaction, (fail) => {
+          const seen = { refused: false };
+
+          walkRows(outboxStore, fail, (row, cursor) => {
+            const from = writerOf(cursor.value);
+
+            if (row.operationId === operationId) {
+              seen.refused = true;
+              quarantineRow(quarantineStore, row, reason);
+              cursor.delete();
+            } else if (seen.refused && from === null && writer === null) {
+              // A build without writer names: nobody can say whose document has it.
+              quarantineRow(quarantineStore, row, reason);
+              cursor.delete();
+            } else if (seen.refused && row.format !== HELD_FORMAT && (from === writer || (isMine && from === state.writer))) {
+              const holder = isMine ? state.writer : writer;
+
+              if (from !== state.writer && isMine) {
+                takenOver.push({ ...row, format: HELD_FORMAT });
+              }
+              cursor.update({ ...(cursor.value as object), format: HELD_FORMAT, writer: holder });
+            }
+          }, () => {
+            if (snapshot !== null) {
+              quarantineStore.add({ kind: 'snapshot', lineage: (value as PendingOperation).lineage, reason, bytes: snapshot, quarantinedAt: Date.now() });
+            }
+            // The copy holds the refused change. Adopted, it would be sent again.
+            updatesStore.clear();
+            metaStore.delete(META_KEY);
+            if (!isMine && writer !== null) {
+              metaStore.put(true, refusedKey(writer));
+            }
+          });
+        });
+
+        if (isMine) {
+          state.takenOver = takenOver;
+          startHolding();
+          enterTab();
+        } else if (writer !== null) {
+          state.refusedWriters.add(writer);
+        }
+        notify();
+
+        return isMine;
+      });
+    },
+
+    heldRows: () => (state.holding ? [...state.takenOver, ...state.own] : []),
+
+    replaceHeld: async (replacements, reason) => {
+      // The rows that follow are written on the new document.
+      const written = replacements.flatMap(({ moved }) => (moved === null ? [] : [{
+        operationId: newOperationId(),
+        lineage: state.lineage ?? '',
+        format: SUPPORTED_FORMAT,
+        localOrder: 0,
+        bytes: moved,
+        createdAt: Date.now(),
+      }]));
+      const rewritten = new Map(replacements.filter(({ moved }) => moved !== null).map(({ operationId }, index) => [operationId, written[index]]));
+
+      await enqueue(async () => {
+        const db = state.db;
+        const answered = new Set(replacements.map(({ operationId }) => operationId));
+
+        if (db === null) {
+          state.memory = [...written, ...state.memory.filter((row) => !answered.has(row.operationId))];
+          state.memoryQuarantined += replacements.filter(({ aside }) => aside !== null).length;
+          state.own = [...written, ...state.own.filter((row) => !answered.has(row.operationId))];
+          state.holding = false;
+
+          return;
+        }
+
+        const nextWriter = `${state.writer.split('.')[0]}.${state.writers + 1}`;
+        const [outboxStore, quarantineStore] = idb.transact(db, [OUTBOX_STORE, QUARANTINE_STORE]);
+        const added: { row: PendingOperation; request: IDBRequest<IDBValidKey> }[] = [];
+        const present = new Set<string>();
+
+        await commitTogether(outboxStore.transaction, (fail) => {
+          walkRows(outboxStore, fail, (row, cursor) => {
+            if (row.format === HELD_FORMAT && answered.has(row.operationId)) {
+              present.add(row.operationId);
+              cursor.delete();
+            }
+          }, () => {
+            // In the order they were made. A row that another tab set aside is offered already.
+            replacements.filter(({ operationId }) => present.has(operationId)).forEach(({ operationId, aside }) => {
+              const row = rewritten.get(operationId);
+
+              if (row !== undefined) {
+                added.push({ row, request: outboxStore.add({ operationId: row.operationId, lineage: row.lineage, format: row.format, bytes: row.bytes, createdAt: row.createdAt, writer: nextWriter }) });
+              }
+              if (aside !== null) {
+                quarantineRow(quarantineStore, { operationId, lineage: state.lineage ?? '', format: SUPPORTED_FORMAT, localOrder: 0, bytes: aside, createdAt: 0 }, reason);
+              }
+            });
+          });
+        });
+
+        state.writers += 1;
+        state.writer = nextWriter;
+        state.holding = false;
+        state.takenOver = [];
+        state.own = [
+          ...added.map(({ row, request }) => ({ ...row, localOrder: Number(request.result) })),
+          ...state.own.filter((row) => !answered.has(row.operationId)),
+        ];
+        notify();
+      });
+    },
+
+    wasRefusedElsewhere: async () => enqueue(async () => {
+      const db = state.db;
+
+      if (db === null || state.holding) {
+        return false;
+      }
+
+      const [reading] = idb.transact(db, [META_STORE], 'readonly');
+
+      if (await read(reading.get(refusedKey(state.writer))) === undefined) {
+        return false;
+      }
+
+      const [outboxStore, metaStore] = idb.transact(db, [OUTBOX_STORE, META_STORE]);
+      const waiting = new Set<string>();
+
+      await commitTogether(outboxStore.transaction, (fail) => {
+        walkRows(outboxStore, fail, (row, cursor) => {
+          if (writerOf(cursor.value) === state.writer) {
+            waiting.add(row.operationId);
+            cursor.update({ ...(cursor.value as object), format: HELD_FORMAT });
+          }
+        }, () => {
+          metaStore.delete(refusedKey(state.writer));
+        });
+      });
+      // A stored row that is not there is the refused one, or was sent.
+      state.own = state.own.filter((row) => row.localOrder === 0 || waiting.has(row.operationId));
+      startHolding();
+
+      return true;
+    }),
+
     stats: async () => {
       const db = state.db;
       const retainedBytes = state.retained.reduce((total, row) => total + row.bytes.byteLength, 0);
@@ -1285,6 +1673,7 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
 
       state.db = null;
       state.channel = null;
+      state.leaveTab?.();
       state.listeners.clear();
 
       db?.close();

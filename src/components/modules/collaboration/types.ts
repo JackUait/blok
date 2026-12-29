@@ -93,6 +93,15 @@ export interface CollabOutboxRow {
   bytes: Uint8Array;
 }
 
+/** What became of one held row; null when nothing is left of that half. */
+export interface HeldReplacement {
+  operationId: string;
+  /** Written anew, to be sent. */
+  moved: Uint8Array | null;
+  /** Hangs on the refused change, to be quarantined. */
+  aside: Uint8Array | null;
+}
+
 /** Narrows a lineage quarantine. */
 export interface QuarantineFilter {
   /**
@@ -129,6 +138,19 @@ export interface CollabOutbox {
   acknowledge(operationId: string): Promise<void>;
   /** Moves every row of `lineage`, plus a recovery snapshot, to quarantine. */
   quarantineLineage(lineage: string, reason: string, snapshot: Uint8Array, filter?: QuarantineFilter): Promise<number>;
+  /**
+   * Quarantines one refused row and holds back the later rows of its writer:
+   * nobody sends those until `replaceHeld`. An outbox without this method
+   * loses its whole lineage on a refusal.
+   * @returns whether the refused change is in this tab's document
+   */
+  refuseOne?(operationId: string, reason: string, snapshot: Uint8Array | null): Promise<boolean>;
+  /** This tab's held rows in the order they were made, also those still being stored. */
+  heldRows?(): CollabOutboxRow[];
+  /** Swaps held rows for what they became. A row that is gone by then stays gone. */
+  replaceHeld?(replacements: readonly HeldReplacement[], reason: string): Promise<void>;
+  /** Whether another tab got the refusal of a change of this one. If so, this tab's rows are held now. */
+  wasRefusedElsewhere?(): Promise<boolean>;
   /** Lossy hint that another tab committed something. Never fires for this tab. */
   onCommitted(listener: () => void): () => void;
 }

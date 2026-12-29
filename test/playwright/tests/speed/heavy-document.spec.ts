@@ -361,6 +361,8 @@ const saveAll = async (page: Page): Promise<void> => {
 const openTurnInto = async (page: Page, id: string): Promise<void> => {
   await page.locator(`[data-blok-id="${id}"]`).getByText(/^(Line|Part) /).first().click();
   await press(page, `${MODIFIER_KEY}+/`);
+  // While the menu still moves, Playwright scrolls the page on a retry: the menu leaves the pointer, and the submenu closes.
+  await settle(page);
   await page.locator('[data-blok-item-name="convert-to"]').click();
   await expect(page.locator('[data-blok-convert-item="true"]').first()).toBeVisible();
 };

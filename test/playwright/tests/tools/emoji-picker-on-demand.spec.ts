@@ -65,7 +65,7 @@ test('a click before the picker is there opens it, with the letters typed meanwh
   await expect(picker(page)).toHaveCount(0);
   release();
   await expect(picker(page)).toBeVisible();
-  const search = picker(page).getByRole('textbox');
+  const search = picker(page).getByRole('searchbox');
 
   await expect(search).toHaveValue('rocket');
   await expect(search).toBeFocused();

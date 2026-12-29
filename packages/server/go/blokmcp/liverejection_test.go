@@ -313,3 +313,73 @@ func TestATicketRefusedForHistoryEndsTheRoomAsNode(t *testing.T) {
 		t.Fatalf("the ticket URL was asked %d times", got)
 	}
 }
+
+// uploaderFunc is an uploader that runs a func first.
+type uploaderFunc func()
+
+func (f uploaderFunc) UploadByFile(_ context.Context, file UploadFile, _ UploadContext) (UploadedAsset, error) {
+	f()
+	return UploadedAsset{URL: "https://cdn.test/" + file.Name}, nil
+}
+
+// The room takes frames while the host uploads, and may swap its doc then.
+func TestABatchCanBeUndoneWhenTheRoomSwapsItsDocDuringTheUpload(t *testing.T) {
+	host := ticketHost(t)
+	origin := rejectionOrigin
+	var room *liveRoom
+	server, err := New(Options{Transport: Transport{Kind: "stdio"}, Auth: Auth{Kind: "none"},
+		Sync:    &Sync{URL: "ws" + strings.TrimPrefix(host.URL, "http") + "/sync", Origin: &origin},
+		Tickets: &Tickets{Kind: "secret", Secret: rejectionSecret},
+		Uploads: &Uploads{Uploader: uploaderFunc(func() {
+			room.mu.Lock()
+			old := room.doc
+			// As a refusal of an earlier write leaves it.
+			room.rebuild = true
+			room.conn.abort()
+			room.mu.Unlock()
+			for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+				room.mu.Lock()
+				swapped := room.synced && room.doc != old
+				room.mu.Unlock()
+				if swapped {
+					return
+				}
+			}
+			t.Error("the room did not swap its doc")
+		})}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(server.Close)
+	ctx := context.Background()
+	who, err := server.actorFor(ctx, "alice", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	call := func(name string, arguments map[string]any) map[string]any {
+		raw, _ := json.Marshal(arguments)
+		result, err := server.dispatch(ctx, &toolCall{name: name, arguments: raw, caller: who})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return structured(t, result.answer)
+	}
+	handle, _ := call("blok_open", map[string]any{"documentId": "live-doc", "write": true})["handle"].(string)
+	server.handles.mu.Lock()
+	room = server.handles.entries[handle].session.(*liveSession).room
+	server.handles.mu.Unlock()
+	count := func() int {
+		blocks, _ := call("blok_read", map[string]any{"handle": handle})["blocks"].([]any)
+		return len(blocks)
+	}
+	execute := func(name string, args map[string]any) map[string]any {
+		return call("blok_execute", map[string]any{"handle": handle, "commands": []any{map[string]any{"name": name, "args": args}}})
+	}
+
+	if ran := execute("image.uploadFile", map[string]any{"data": "cG5nLWJ5dGVz", "fileName": "cat.png"}); ran["ok"] != true || count() != 1 {
+		t.Fatalf("the upload answered %v and left %d blocks", ran, count())
+	}
+	if undone := execute("history.undo", map[string]any{}); undone["ok"] != true || count() != 0 {
+		t.Fatalf("the undo answered %v and left %d blocks", undone, count())
+	}
+}

@@ -129,7 +129,7 @@ test.describe('a selection box on a board', () => {
         window.inputReads = (window.inputReads ?? 0) + (selector.includes('[contenteditable]') || selector.includes('textarea') ? 1 : 0);
 
         return findAll.call(this, selector);
-      } as typeof findAll;
+      };
     });
 
     const layouts = await layoutsOf(page, async () => {

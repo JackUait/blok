@@ -8,6 +8,8 @@ import type { BlockHovered, BlockHoveredPayload } from './BlockHovered';
 import type { BlockRenderedPayload } from './BlockRendered';
 import { BlockRendered } from './BlockRendered';
 import { BlockReplayed } from './BlockReplayed';
+import type { BlocksCutPastedPayload } from './BlocksCutPasted';
+import { BlocksCutPasted } from './BlocksCutPasted';
 import type { BlocksRenderedPayload } from './BlocksRendered';
 import { BlocksRendered } from './BlocksRendered';
 import type { BlockSettingsClosedPayload } from './BlockSettingsClosed';
@@ -20,6 +22,10 @@ import type { ContrastChangedPayload } from './ContrastChanged';
 import { ContrastChanged } from './ContrastChanged';
 import type { BlokMobileLayoutToggledPayload } from './BlokMobileLayoutToggled';
 import { BlokMobileLayoutToggled } from './BlokMobileLayoutToggled';
+import type { BlocksLeavePayload } from './BlocksLeave';
+import { BlocksLeave } from './BlocksLeave';
+import type { CellTypingPayload } from './CellTyping';
+import { CellTyping } from './CellTyping';
 import type { FakeCursorAboutToBeToggledPayload } from './FakeCursorAboutToBeToggled';
 import { FakeCursorAboutToBeToggled } from './FakeCursorAboutToBeToggled';
 import type { FakeCursorHaveBeenSetPayload } from './FakeCursorHaveBeenSet';
@@ -47,6 +53,7 @@ export {
   BlockRendered,
   BlockReplayed,
   BlocksRendered,
+  BlocksCutPasted,
   FakeCursorAboutToBeToggled,
   FakeCursorHaveBeenSet,
   BlokMobileLayoutToggled,
@@ -57,6 +64,8 @@ export {
   SettingChanged,
   ContrastChanged,
   CollaborationStatusChanged,
+  BlocksLeave,
+  CellTyping,
   HistoryDraftsCommit,
   LayerChanged,
 };
@@ -72,6 +81,7 @@ export interface BlokEventMap {
   [BlockRendered]: BlockRenderedPayload;
   [BlockReplayed]: BlockReplayCapture;
   [BlocksRendered]: BlocksRenderedPayload;
+  [BlocksCutPasted]: BlocksCutPastedPayload;
   [FakeCursorAboutToBeToggled]: FakeCursorAboutToBeToggledPayload;
   [FakeCursorHaveBeenSet]: FakeCursorHaveBeenSetPayload;
   [BlokMobileLayoutToggled]: BlokMobileLayoutToggledPayload;
@@ -82,6 +92,8 @@ export interface BlokEventMap {
   [SettingChanged]: SettingChangedPayload;
   [ContrastChanged]: ContrastChangedPayload;
   [CollaborationStatusChanged]: CollaborationStatusChangedPayload;
+  [BlocksLeave]: BlocksLeavePayload;
+  [CellTyping]: CellTypingPayload;
   [HistoryDraftsCommit]: HistoryDraftsCommitPayload;
   [LayerChanged]: LayerChangedPayload;
 }

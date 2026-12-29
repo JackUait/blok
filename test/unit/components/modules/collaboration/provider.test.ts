@@ -2416,6 +2416,158 @@ describe('createCollabProvider', () => {
     });
   });
 
+  // What a host's "Try again" does while the next try waits its turn.
+  describe('connect now', () => {
+    /** The server answers a try with its control frame, and then sends no first sync. */
+    const answer = (harness: Harness): MockSocket => {
+      const socket = harness.socket();
+
+      socket.open();
+      socket.deliver(controlFrame());
+
+      return socket;
+    };
+
+    it('starts the next try at once, with the longer wait it had reached', () => {
+      const harness = createHarness({ handshakeTimeoutMs: 5000 });
+
+      connectAndHandshake(harness);
+
+      const waits = [5000, 10_000, 20_000, 40_000, 40_000].map((wait) => {
+        vi.advanceTimersByTime(wait - 1);
+        expect(harness.statuses.at(-1)?.status, `a try ended before its ${wait} ms`).toBe('connecting');
+        vi.advanceTimersByTime(1);
+        expect(harness.statuses.at(-1)?.status, `a try went on after its ${wait} ms`).toBe('offline');
+
+        const pause = harness.statuses.at(-1)?.detail?.retryInMs;
+
+        expect(harness.provider.connectNow()).toBe('started');
+        expect(harness.statuses.at(-1)?.status).toBe('connecting');
+        answer(harness);
+
+        return pause;
+      });
+
+      expect(waits, 'a press took the pause between tries back to its start').toEqual([1000, 2000, 4000, 8000, 16_000]);
+      expect(harness.sockets).toHaveLength(6);
+    });
+
+    it('takes the place of the try that was planned', () => {
+      const harness = createHarness();
+
+      connectAndHandshake(harness).serverClose(4503, '');
+      harness.provider.connectNow();
+      answer(harness);
+      vi.advanceTimersByTime(5000);
+
+      expect(harness.sockets, 'the planned try opened a second connection').toHaveLength(2);
+      expect(harness.socket().closedWith).toBeNull();
+    });
+
+    it('leaves a running try alone and says so', () => {
+      const harness = createHarness({ handshakeTimeoutMs: 5000 });
+      const peer = new DocumentStore(new YBlockSerializer());
+
+      stores.push(peer);
+      harness.provider.connect();
+      expect(harness.provider.connectNow(), 'before the server answered').toBe('running');
+
+      const socket = answer(harness);
+
+      vi.advanceTimersByTime(4000);
+      expect(harness.provider.connectNow(), 'while the first sync is on its way').toBe('running');
+      completeFirstSync(harness, socket, peer);
+
+      expect(harness.statuses.map((entry) => entry.status)).toEqual(['connecting', 'connected']);
+      expect(harness.sockets).toHaveLength(1);
+      expect(harness.provider.connectNow()).toBe('connected');
+      expect(harness.sockets).toHaveLength(1);
+    });
+
+    it('does not give a running try more time', () => {
+      const harness = createHarness({ handshakeTimeoutMs: 5000 });
+
+      connectAndHandshake(harness);
+      vi.advanceTimersByTime(4000);
+      harness.provider.connectNow();
+      vi.advanceTimersByTime(1000);
+
+      expect(harness.statuses.at(-1)?.status).toBe('offline');
+    });
+
+    it('asks for one ticket only while the first is being made', () => {
+      const ticketSource = vi.fn(() => new Promise<string>(() => undefined));
+      const harness = createHarness({ ticketSource });
+
+      harness.provider.connect();
+
+      expect(harness.provider.connectNow()).toBe('running');
+      expect(ticketSource).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens nothing once the session has stopped', () => {
+      const refused = createHarness();
+      const destroyed = createHarness();
+
+      connectAndHandshake(refused).serverClose(4403, 'forbidden');
+      connectAndHandshake(destroyed);
+      destroyed.provider.destroy();
+
+      expect(refused.provider.connectNow()).toBe('stopped');
+      expect(destroyed.provider.connectNow()).toBe('stopped');
+      expect(refused.sockets).toHaveLength(1);
+      expect(destroyed.sockets).toHaveLength(1);
+    });
+
+    it('opens one connection when called from the report of a drop', () => {
+      const answers: string[] = [];
+      const harness: Harness = createHarness({
+        onStatus: (status) => {
+          if (status === 'offline') {
+            answers.push(harness.provider.connectNow());
+          }
+        },
+      });
+
+      connectAndHandshake(harness).serverClose(4503, '');
+      answer(harness);
+      vi.advanceTimersByTime(5000);
+
+      expect(answers).toEqual(['started']);
+      expect(harness.sockets, 'the planned try opened a second connection').toHaveLength(2);
+    });
+
+    it('waits for a document that is being reset', async () => {
+      const gate = { open: (): void => undefined };
+      const moved = new Promise<void>((resolve) => {
+        gate.open = resolve;
+      });
+      const outbox: NonNullable<CollabProviderOptions['outbox']> = {
+        oldestPending: () => Promise.resolve(null),
+        acknowledge: () => Promise.resolve(),
+        appendLocal: () => Promise.reject(new Error('nothing is written here')),
+        quarantineLineage: async (): Promise<number> => {
+          await moved;
+
+          return 0;
+        },
+        onCommitted: () => (): void => undefined,
+      };
+      const { harness, resets } = createResetHarness({ outbox });
+
+      connectAndHandshake(harness).serverClose(4409, 'the room was reset');
+
+      expect(harness.provider.connectNow()).toBe('running');
+      expect(harness.sockets, 'a connection opened on a document that is being thrown away').toHaveLength(1);
+
+      gate.open();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(resets).toHaveLength(1);
+      expect(harness.provider.connectNow()).toBe('started');
+      expect(harness.sockets).toHaveLength(2);
+    });
+  });
+
   describe('reconnect hygiene', () => {
     it('re-hooks the seam exactly once per generation', () => {
       const harness = createHarness();
@@ -3592,6 +3744,32 @@ describe('createCollabProvider', () => {
       });
     });
 
+    it('connecting now keeps every edit that waits and sends it with its own id', async () => {
+      const outbox = new FakeOutbox(LINEAGE_A);
+      const peer = newPeer();
+      const { harness, socket } = v2Handshake(outbox);
+      const rows = [outbox.seed(new Uint8Array([1])), outbox.seed(new Uint8Array([2]))];
+
+      serverFirstSync(harness, socket, peer);
+      await settle();
+      socket.serverClose(1006);
+
+      expect(harness.provider.connectNow()).toBe('started');
+      expect(outbox.rows).toEqual(rows);
+
+      const next = harness.socket();
+
+      next.open(PROTOCOL_V2);
+      next.deliver(controlFrame());
+      serverFirstSync(harness, next, peer);
+      await settle();
+      next.deliver({ type: 'acknowledgement', lineage: LINEAGE_A, operationId: rows[0].operationId, serverSequence: '1' });
+      await settle();
+
+      expect(operationIds(next)).toEqual(rows.map((row) => row.operationId));
+      expect(outbox.quarantined).toEqual([]);
+    });
+
     describe('refused words that are still being set aside', () => {
       /** A page with an edit on the wire. */
       const sending = async (options: { rejoinAfterRefusal?: boolean } = {}): Promise<{
@@ -3658,6 +3836,22 @@ describe('createCollabProvider', () => {
         await settle();
         await join(harness, outbox, peer);
         vi.advanceTimersByTime(60_000);
+
+        expect(harness.sockets).toHaveLength(2);
+      });
+
+      it('connecting now waits until they are aside, and opens one connection', async () => {
+        const { harness, socket, finishSaves, refuse } = await sending();
+
+        refuse();
+        socket.serverClose(1006);
+        harness.provider.connectNow();
+
+        expect(harness.provider.connectNow()).toBe('running');
+        expect(harness.sockets, 'new words would be moved out with the refused ones').toHaveLength(1);
+
+        finishSaves();
+        await settle();
 
         expect(harness.sockets).toHaveLength(2);
       });

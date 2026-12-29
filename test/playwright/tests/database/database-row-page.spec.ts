@@ -158,6 +158,49 @@ test.describe('page body as child blocks', () => {
       .not.toContain('Second line');
   });
 
+  for (const { name, rowId, after } of [
+    { name: 'the first line of the first row', rowId: 'r1', after: 0 },
+    { name: 'the last line of the first row', rowId: 'r1', after: 1 },
+    { name: 'the first line of the last row', rowId: 'r3', after: 0 },
+    { name: 'the last line of the last row', rowId: 'r3', after: 1 },
+  ]) {
+    test(`a paste with ${name} chosen lands after it in the row, and one undo takes it back`, async ({ page }) => {
+      const own = ['Body one', 'Body two'];
+      const pasted = [...own.slice(0, after + 1), 'Pasted one', 'Pasted two', ...own.slice(after + 1)];
+      const linesOf = async (): Promise<string[]> => (await saved(page)).filter((b) => b.parent === rowId).map(textOf);
+      const roots = async (): Promise<string[]> => (await saved(page)).filter((b) => b.parent === undefined).map((b) => b.id);
+
+      await mount(page, blocks().filter((b) => b.id !== 'b1').flatMap((b): OutputBlockData[] => {
+        const { content: _content, ...row } = b;
+
+        return b.id === rowId
+          ? [
+            { ...row, content: ['b1', 'b2'] },
+            ...own.map((text, index): OutputBlockData => ({ id: `b${index + 1}`, type: 'paragraph', parent: rowId, data: { text } })),
+          ]
+          : [b.type === 'database-row' ? row : b];
+      }));
+      await openRow(page, rowId);
+      await body(page).getByText(own[after]).click();
+      await page.keyboard.press('Escape');
+      await expect(body(page).locator('[data-blok-selected="true"]')).toHaveCount(1);
+      await page.evaluate(() => {
+        const transfer = new DataTransfer();
+
+        transfer.setData('text/plain', 'Pasted one\n\nPasted two');
+        (document.activeElement ?? document.body).dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
+      });
+
+      await expect.poll(linesOf).toEqual(pasted);
+      expect(await roots()).toEqual(['p-before', 'db-1', 'p-after']);
+      await expect(body(page).getByText('Pasted two')).toBeVisible();
+
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect.poll(linesOf).toEqual(own);
+      expect(await roots()).toEqual(['p-before', 'db-1', 'p-after']);
+    });
+  }
+
   test('body blocks copied from one row paste into another row, toggle child included', async ({ page }) => {
     await mount(page, blocks().flatMap((b): OutputBlockData[] => {
       if (b.id === 'r1') {
@@ -1292,4 +1335,37 @@ test.describe('property rows', () => {
     await page.keyboard.press('ControlOrMeta+z');
     await expect.poll(notes).toBeUndefined();
   });
+});
+
+test.describe('the editor turns to writing while a row page is open', () => {
+  const long = (mode: 'side' | 'full'): OutputBlockData[] => blocks({ openPagesIn: mode }).flatMap((block): OutputBlockData[] => {
+    if (block.id === 'b1') {
+      return Array.from({ length: 40 }, (_, at) => ({ id: `b${at + 1}`, type: 'paragraph', parent: 'r1', data: { text: `Line ${at + 1}` } }));
+    }
+
+    return [block.id === 'r1' ? { ...block, content: Array.from({ length: 40 }, (_, at) => `b${at + 1}`) } : block];
+  });
+
+  for (const mode of ['side', 'full'] as const) {
+    test(`${mode}: the text a person reads stays where it is, and takes text`, async ({ page }) => {
+      await mount(page, long(mode), true);
+      await openRow(page, 'r1');
+      await expect(peek(page)).toHaveAttribute('data-open', '');
+      await expect.poll(() => peek(page).evaluate((el) => el.getAnimations().length)).toBe(0);
+      const line = body(page).getByText('Line 30', { exact: true });
+      const top = (): Promise<number> => line.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+
+      await line.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      const before = await top();
+
+      await page.evaluate(async () => { await window.blokInstance?.readOnly.set(false); });
+      await expect(peekTitle(page)).not.toHaveAttribute('readonly', '');
+      await expect.poll(async () => Math.abs(await top() - before)).toBeLessThanOrEqual(1);
+
+      await line.click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(' more');
+      await expect(body(page).getByText('Line 30 more', { exact: true })).toBeVisible();
+    });
+  }
 });

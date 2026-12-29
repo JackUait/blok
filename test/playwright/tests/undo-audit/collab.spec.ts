@@ -343,6 +343,33 @@ test.describe('undo audit: collab in two real editors', () => {
       named: 4 });
   });
 
+  test('words typed while the peer deletes the block come back with its undo', async ({ context }) => {
+    const pages = await pair(context);
+
+    await setup(pages, [
+      { id: 'one', type: 'paragraph', data: { text: 'first' } },
+      { id: 'plan', type: 'paragraph', data: { text: 'plan' } },
+    ]);
+
+    await holdCollabDocFrames(pages.a);
+    await holdCollabDocFrames(pages.b);
+    await typeAt(pages.b, 'beta', 'plan', 'End', ' for Monday');
+    await wait(pages.b);
+    await deleteBlock(pages.a, 'alpha', 'plan');
+    await wait(pages.a);
+    await releaseCollabDocFrames(pages.a);
+    await releaseCollabDocFrames(pages.b);
+    await expect(editable(pages.b, 'beta', 'plan')).toHaveCount(0);
+    expect(await textOf(pages.a, 'alpha', 'plan')).toBeUndefined();
+
+    await editable(pages.a, 'alpha', 'one').click();
+    await undo(pages.a);
+
+    await expect(editable(pages.a, 'alpha', 'plan')).toHaveText('plan for Monday');
+    await expect(editable(pages.b, 'beta', 'plan')).toHaveText('plan for Monday');
+    await converged(pages);
+  });
+
   test('S-3: both editors deleting the same cell block at once end with one stand-in', async ({ context }) => {
     const pages = await pair(context);
 

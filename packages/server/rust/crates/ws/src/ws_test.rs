@@ -10,7 +10,7 @@ use tokio::net::{TcpListener, TcpStream};
 use super::*;
 
 /// A server Conn and the raw client end over loopback TCP.
-async fn pair(options: Options) -> (Conn, TcpStream) {
+pub(crate) async fn pair(options: Options) -> (Conn, TcpStream) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let (client, accepted) = tokio::join!(TcpStream::connect(address), listener.accept());
@@ -28,7 +28,7 @@ async fn pair(options: Options) -> (Conn, TcpStream) {
 const TEST_MASK: [u8; 4] = [0x11, 0x22, 0x33, 0x44];
 
 /// A masked client frame; first is the byte with FIN, RSV and opcode.
-fn frame(first: u8, payload: &[u8]) -> Vec<u8> {
+pub(crate) fn frame(first: u8, payload: &[u8]) -> Vec<u8> {
     let mut b = vec![first];
     match payload.len() {
         n if n <= 125 => b.push(0x80 | n as u8),
@@ -58,7 +58,7 @@ async fn send(client: &mut (impl AsyncWrite + Unpin), frames: &[Vec<u8>]) {
 }
 
 /// One unmasked server frame.
-async fn server_frame(client: &mut (impl AsyncRead + Unpin)) -> (u8, Vec<u8>) {
+pub(crate) async fn server_frame(client: &mut (impl AsyncRead + Unpin)) -> (u8, Vec<u8>) {
     tokio::time::timeout(Duration::from_secs(5), async {
         let mut head = [0u8; 2];
         client.read_exact(&mut head).await.expect("no server frame");

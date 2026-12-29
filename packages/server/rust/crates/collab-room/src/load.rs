@@ -531,6 +531,22 @@ impl Room {
     /// Screens and applies an update; None when it was not applied. Only
     /// Malformed and TooDeep are refused, with a log and a drop.
     pub(crate) fn apply_remote_locked(&self, st: &State, update: &[u8]) -> Option<ApplyResult> {
+        self.apply_screened_update_locked(st, update, false)
+    }
+
+    /// apply_remote_locked, but an update that would only wait is refused
+    /// too: a v2 client drops its copy on the acknowledgement. A v1 peer gets
+    /// none, and may send the base later.
+    pub(crate) fn apply_whole_locked(&self, st: &State, update: &[u8]) -> Option<ApplyResult> {
+        self.apply_screened_update_locked(st, update, true)
+    }
+
+    fn apply_screened_update_locked(
+        &self,
+        st: &State,
+        update: &[u8],
+        whole: bool,
+    ) -> Option<ApplyResult> {
         let inspection = blok_yjs::inspect(update, DEFAULT_INSPECT_DEPTH);
         let decoded = match (inspection.verdict, &inspection.decoded) {
             (Verdict::Ok, Some(decoded)) => decoded,
@@ -542,6 +558,13 @@ impl Room {
                 return None;
             }
         };
+        if whole && st.doc().parks_new(decoded) {
+            self.logf(&format!(
+                "collab: room \"{}\" dropped an update that needs changes it does not have",
+                self.doc_id
+            ));
+            return None;
+        }
         match st.doc().apply_decoded(decoded) {
             Ok(applied) if applied.outcome == Outcome::Applied => Some(applied),
             Ok(_) => None,

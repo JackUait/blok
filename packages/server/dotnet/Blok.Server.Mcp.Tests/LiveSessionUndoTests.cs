@@ -16,6 +16,25 @@ public sealed class LiveSessionUndoTests(BundleFixture fixture) : IClassFixture<
   private static readonly JsonObject Elicitation = new() { ["elicitation"] = new JsonObject() };
 
   [Fact]
+  public async Task ASessionIsBuiltOnTheRoomsLoop()
+  {
+    var (room, _) = await LiveRoomTests.OpenAsync();
+    var onLoop = false;
+
+    await LiveOpener.StartAsync(room, () =>
+    {
+      onLoop = room.Loop.IsCurrent;
+
+      return new LiveSession(
+          room, fixture.Host.Bundle, new McpConfig { Sync = new McpSync("ws://127.0.0.1:1/sync", null) }.SurfaceFlags(), Caller, true, "", null,
+          new LiveVersionHistory(new McpHttpCaller(), "ws://127.0.0.1:1/sync/doc", null, null));
+    });
+
+    Assert.True(onLoop);
+    await room.CloseAsync();
+  }
+
+  [Fact]
   public async Task UndoRedoUndoOfALockAsksAgain()
   {
     var (room, _) = await LiveRoomTests.OpenAsync();

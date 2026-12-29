@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"net"
 	"sync"
+	"time"
 )
 
 // Kestrel's SocketTransportOptions.MaxReadBufferSize default: the most
@@ -24,6 +25,8 @@ type readAhead struct {
 	// came, served and passed count bytes: what the socket gave, what Read
 	// handed on, and what the reader was done with when it came for more.
 	came, served, passed int64
+	// lastCame is when the socket last gave bytes.
+	lastCame time.Time
 	// waiters are closed once passed reaches their count.
 	waiters map[chan struct{}]int64
 }
@@ -89,6 +92,7 @@ func (r *readAhead) run(src *bufio.Reader, done <-chan struct{}) {
 // push keeps the buffer's capacity within the limit too.
 func (r *readAhead) push(b []byte) {
 	r.came += int64(len(b))
+	r.lastCame = time.Now()
 	if len(r.buf)+len(b) > cap(r.buf) {
 		grown := make([]byte, len(r.buf), max(len(r.buf)+len(b), min(readAheadLimit, 2*cap(r.buf))))
 		copy(grown, r.buf)
@@ -114,6 +118,14 @@ func (r *readAhead) passLocked() {
 			close(waiter)
 		}
 	}
+}
+
+// life says when bytes last came, and whether the read-ahead is full, so that
+// nothing more is read.
+func (r *readAhead) life() (lastCame time.Time, full bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.lastCame, len(r.buf) >= readAheadLimit
 }
 
 // wait's channel closes once the first upTo bytes are passed. stop gives the

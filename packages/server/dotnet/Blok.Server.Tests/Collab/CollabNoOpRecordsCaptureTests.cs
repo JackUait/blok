@@ -8,9 +8,9 @@ using Xunit;
 namespace Blok.Server.Tests.Collab;
 
 /// <summary>
-/// How a journal room answers v2 operations that change nothing, captured into
-/// fixtures/collab-history/noop-records.json. Go and Rust replay the same
-/// operations and must send the same frames and journal the same records. Set
+/// How a journal room answers v2 operations that change nothing, and one that
+/// could only wait, captured into fixtures/collab-history/noop-records.json.
+/// Go and Rust replay the same operations and must send the same frames and journal the same records. Set
 /// BLOK_WRITE_COLLAB_HISTORY=1 to rewrite the file after an intended change.
 /// </summary>
 public sealed class CollabNoOpRecordsCaptureTests
@@ -52,7 +52,7 @@ public sealed class CollabNoOpRecordsCaptureTests
     var delete = YDocs.UpdateDeleting(client, 0, 1);
     var append = YDocs.UpdateAppending(client, "c");
     byte[] nothing = [0, 0];
-    // One deleted item of a client the room has never seen: yjs parks it.
+    // One deleted item of a client the room has never seen: it could only wait.
     byte[] unknownDelete = [0, 1, 7, 1, 0, 1];
 
     (string Name, (string Id, byte[] Update)[] Steps)[] cases =
@@ -65,7 +65,7 @@ public sealed class CollabNoOpRecordsCaptureTests
           [(Ids[0], insert), (Ids[1], insert), (Ids[1], insert)]),
       ("a no-op before any commit is journalled",
           [(Ids[0], nothing), (Ids[1], nothing)]),
-      ("a delete of an unknown item is parked and journalled",
+      ("a delete of an unknown item is refused and leaves nothing behind",
           [(Ids[0], insert), (Ids[1], unknownDelete), (Ids[2], unknownDelete)]),
     ];
 
@@ -78,7 +78,7 @@ public sealed class CollabNoOpRecordsCaptureTests
 
     return new JsonObject
     {
-      ["$comment"] = "v2 operations a journal room applies but that change nothing. Captured by CollabNoOpRecordsCaptureTests; do not edit by hand. Each case is a fresh room seeded with `seed`, a v2 writer and one other member. Updates are base64 Yjs v1 updates. `frames` is what the writer receives for the step, `relayed` whether the other member got anything, and `journal` the records at the end.",
+      ["$comment"] = "v2 operations that change nothing in a journal room, and one it refuses because it could only wait. Captured by CollabNoOpRecordsCaptureTests; do not edit by hand. Each case is a fresh room seeded with `seed`, a v2 writer and one other member. Updates are base64 Yjs v1 updates. `frames` is what the writer receives for the step, `relayed` whether the other member got anything, and `journal` the records at the end.",
       ["seed"] = Seed,
       ["cases"] = written,
     };

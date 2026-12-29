@@ -21,6 +21,10 @@ const RECEIVE_BUFFER_SIZE: usize = 16 * 1024;
 const RECEIVE_SLACK: usize = 16;
 const MIN_BYTES_PER_RECEIVE: usize = 64;
 const DEFAULT_CLOSE_GRACE: Duration = Duration::from_secs(5);
+/// How long our close may wait behind a message the peer does not take. The
+/// default keep-alive gives a silent peer as long. Sooner would cut a slow one
+/// in the middle of a message it is still taking.
+const DEFAULT_STUCK_CLOSE: Duration = Duration::from_secs(45);
 
 pub type SocketResult<T> = Result<T, blok_ws::Error>;
 
@@ -95,6 +99,8 @@ pub struct MemberOptions {
     pub inbound: Option<InboundBudget>,
     /// Zero means 5 s.
     pub close_grace: Duration,
+    /// Zero means 45 s.
+    pub stuck_close: Duration,
     pub actor_id: String,
     pub protocol_source: OperationSource,
     pub follows_access: bool,
@@ -111,6 +117,7 @@ impl Default for MemberOptions {
             max_queued_bytes: 0,
             inbound: None,
             close_grace: Duration::ZERO,
+            stuck_close: Duration::ZERO,
             actor_id: String::new(),
             protocol_source: OperationSource::ClientV1,
             follows_access: false,
@@ -135,6 +142,9 @@ pub struct SocketMember {
     accepts_control_frames: bool,
     max_queued_bytes: i64,
     close_grace: Duration,
+    stuck_close: Duration,
+    /// Holds one permit once a close was asked for.
+    closing: Notify,
     actor_id: String,
     protocol_source: OperationSource,
     follows_access: bool,
@@ -165,6 +175,12 @@ impl SocketMember {
             } else {
                 options.close_grace
             },
+            stuck_close: if options.stuck_close.is_zero() {
+                DEFAULT_STUCK_CLOSE
+            } else {
+                options.stuck_close
+            },
+            closing: Notify::new(),
             actor_id: options.actor_id,
             protocol_source: options.protocol_source,
             follows_access: options.follows_access,
@@ -216,6 +232,7 @@ impl SocketMember {
             return;
         }
         self.enqueue(Outbound::Close(close), true);
+        self.closing.notify_one();
     }
 
     /// The next item, or None once the writer completed and drained, or the
@@ -273,10 +290,20 @@ impl SocketMember {
         };
         tokio::pin!(peer_gone);
 
-        let (mut pump_done, mut aborted, mut gone) = (false, false, false);
+        let stuck = async {
+            self.closing.notified().await;
+            sleep(self.stuck_close).await;
+        };
+        tokio::pin!(stuck);
+
+        let (mut pump_done, mut aborted, mut gone, mut cut) = (false, false, false, false);
         loop {
             tokio::select! {
                 () = &mut receive => break,
+                () = &mut stuck, if !pump_done && !cut => {
+                    cut = true;
+                    receiving.after(Duration::ZERO);
+                }
                 () = &mut pump, if !pump_done => pump_done = true,
                 () = &mut watchdog, if !aborted => aborted = true,
                 () = &mut peer_gone, if !gone => {

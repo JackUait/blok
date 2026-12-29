@@ -38,6 +38,19 @@ public sealed class SyncDroppedPeerTests
     Assert.Equal("seeded", await TextAfterAQueuedFrameAsync("keepalive"));
   }
 
+  /// <summary>Bytes that go on for ever are no answer to a ping.</summary>
+  [Fact]
+  public async Task AMessageThatNeverEndsDoesNotKeepAPeerThatAnswersNoPing()
+  {
+    await using var app = await SyncApp.StartAsync(
+        configure: options => options.CollabKeepAliveInterval = TimeSpan.FromMilliseconds(200),
+        kestrel: true);
+    using var peer = await RawPeer.ConnectAsync(new Uri(app.App.Urls.Single()));
+    await peer.SkipToPingAsync();
+
+    Assert.True(await peer.IsCutWhileItSendsBytesAsync(TimeSpan.FromSeconds(3)));
+  }
+
   private static async Task<string> TextAfterAQueuedFrameAsync(string? drop)
   {
     var authorization = new GatedAuthorization();
@@ -182,6 +195,50 @@ public sealed class SyncDroppedPeerTests
       frame.AddRange(mask);
       frame.AddRange(payload.Select((value, index) => (byte)(value ^ mask[index % 4])));
       await socket.SendAsync(frame.ToArray());
+    }
+
+    internal async Task SkipToPingAsync()
+    {
+      await using var stream = new NetworkStream(socket, ownsSocket: false);
+      var head = new byte[2];
+
+      while (head[0] != 0x89)
+      {
+        await stream.ReadExactlyAsync(head, Deadline.Token());
+        var size = head[1] & 0x7F;
+
+        if (size == 126)
+        {
+          var extended = new byte[2];
+          await stream.ReadExactlyAsync(extended, Deadline.Token());
+          size = (extended[0] << 8) | extended[1];
+        }
+
+        await stream.ReadExactlyAsync(new byte[size], Deadline.Token());
+      }
+    }
+
+    /// <summary>Sends a frame of 64 KiB byte by byte, far slower than <paramref name="limit"/> allows.</summary>
+    internal async Task<bool> IsCutWhileItSendsBytesAsync(TimeSpan limit)
+    {
+      var until = DateTime.UtcNow + limit;
+
+      try
+      {
+        await socket.SendAsync((byte[])[0x82, 0xFE, 0xFF, 0xFF, 0, 0, 0, 0]);
+
+        while (DateTime.UtcNow < until)
+        {
+          await socket.SendAsync(new byte[1]);
+          await Task.Delay(20);
+        }
+
+        return false;
+      }
+      catch (SocketException)
+      {
+        return true;
+      }
     }
 
     /// <summary>A FIN (half close, as a vanished browser tab sends) or an RST.</summary>

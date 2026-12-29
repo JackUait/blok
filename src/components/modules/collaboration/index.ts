@@ -1,7 +1,10 @@
 import type { OutputBlockData } from '../../../../types';
+import type { CollaborationConnectResult } from '../../../../types/api';
 import type { CollaborationStatusChangedPayload } from '../../../../types/events/editor-events';
 import type { ModuleConfig } from '../../../types-internal/module-config';
 import { Module } from '../../__module';
+import { BlocksLeave, type BlocksLeavePayload } from '../../events/BlocksLeave';
+import { CellTyping, type CellTypingPayload } from '../../events/CellTyping';
 import { CollaborationStatusChanged } from '../../events';
 import { createTicketSource, readTicketClaims, type TicketRequest } from '../../utils/access-pass';
 import { createLeaveListener } from '../../utils/leave-listener';
@@ -703,6 +706,16 @@ export class Collaboration extends Module {
     });
   }
 
+  /** See `Collaboration.connect` in `types/api`. */
+  public connectNow(): CollaborationConnectResult {
+    if (this.settings === null || this.terminal || this.teardownStarted) {
+      return 'stopped';
+    }
+
+    // No provider yet: `load` makes it and connects.
+    return this.provider?.connectNow() ?? 'running';
+  }
+
   /** Resolves when everything typed so far is in the copy on this device. */
   public async flush(): Promise<void> {
     if (this.settings === null) {
@@ -890,6 +903,8 @@ export class Collaboration extends Module {
       onActivity: () => this.provider?.sendActivity() ?? false,
     });
     this.presence.start();
+    this.eventsDispatcher.on(CellTyping, this.publishTyping);
+    this.eventsDispatcher.on(BlocksLeave, this.keepPeersTyping);
 
     // Awaited, unlike the network: this is a local-disk read, and the blocks
     // it restores have to be on screen before the first frame can race them.
@@ -1088,6 +1103,31 @@ export class Collaboration extends Module {
     return contents.meta.lineage;
   }
 
+  /** The open cell last told to the others, as its comparison key: an unchanged one must not send a frame per key. */
+  private typingIn = '';
+
+  private readonly publishTyping = ({ blockIds }: CellTypingPayload): void => {
+    const key = blockIds?.join(' ') ?? '';
+
+    if (key === this.typingIn) return;
+    this.typingIn = key;
+    this.Blok.YjsManager.setAwarenessField('typingIn', blockIds);
+  };
+
+  /** Blocks are about to leave for a page: another person's open cell in one of them has text only they see. */
+  private readonly keepPeersTyping = ({ leaves, keep }: BlocksLeavePayload): void => {
+    const peers = selectDrawableStates(
+      presenceStates(this.Blok.YjsManager.getAwarenessStates()),
+      this.presence?.localClientId ?? null
+    );
+
+    // Any client can publish anything here: only a few ids are read.
+    const typing = peers.some(({ state: { typingIn } }) => Array.isArray(typingIn)
+      && typingIn.slice(0, 2).some((id: unknown) => typeof id === 'string' && leaves(id)));
+
+    if (typing) keep();
+  };
+
   /**
    * Stops the session. Runs BEFORE `YjsManager.destroy` (module order in
    * `modules/index.ts`), so the provider's teardown still has a live document
@@ -1104,6 +1144,8 @@ export class Collaboration extends Module {
     // so the outlines and the gutter faces have to come down now, not then.
     this.presence?.stop();
     this.presence = null;
+    this.eventsDispatcher.off(CellTyping, this.publishTyping);
+    this.eventsDispatcher.off(BlocksLeave, this.keepPeersTyping);
     this.awarenessUnhook?.();
     this.awarenessUnhook = null;
     this.presenceEditsUnhook?.();

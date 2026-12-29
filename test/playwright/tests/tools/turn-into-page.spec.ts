@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import type { OutputData } from '@/types';
 import { historyKeys } from '../helpers/history-keys';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { openFixtureToggles } from '../helpers/toggle-open';
 import { ensureBlokBundleBuilt, HOLDER_ID, resetBlok, saveBlok } from './columns-blocks/_helpers';
 
 interface HostCalls {
@@ -192,4 +193,36 @@ test('a database cell still being typed in when the host answers keeps every let
 
   await expect.poll(async () => (await saveBlok(page)).blocks.find((block) => block.id === 'r1')?.data.properties).toMatchObject({ n: 'old and new' });
   expect(await typesOf(page)).toStrictEqual(['paragraph', 'database', 'database-row']);
+});
+
+test('a cell typed in while the toggle around its database becomes a page keeps every letter', async ({ page }) => {
+  const [before, database, row] = DATABASE;
+
+  await gotoTestPage(page);
+  const blocks: OutputData['blocks'] = [
+    before,
+    { id: 'plan', type: 'toggle', data: { text: 'Plan', isOpen: true }, content: ['db'] },
+    { ...database, parent: 'plan' },
+    row,
+  ];
+
+  await createEditor(page, blocks);
+  await openFixtureToggles(page, { blocks });
+  await page.getByText('Plan', { exact: true }).click();
+  await page.getByTestId('settings-toggler').first().click();
+  await page.getByRole('menuitem', { name: 'Turn into', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Page', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.turnIntoPageHost?.created.length)).toBe(1);
+
+  await page.locator('[data-row-id="r1"] [role="gridcell"][data-property-id="n"]').click();
+  await expect(page.locator('[data-blok-database-cell-input]')).toBeFocused();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' and');
+  await answerHost(page);
+  await expect.poll(() => page.evaluate(() => window.turnIntoPageHost?.discarded)).toStrictEqual(['made']);
+  await page.keyboard.type(' new');
+  await page.keyboard.press('Enter');
+
+  await expect.poll(async () => (await saveBlok(page)).blocks.find((block) => block.id === 'r1')?.data.properties).toMatchObject({ n: 'old and new' });
+  expect(await typesOf(page)).toStrictEqual(['paragraph', 'toggle', 'database', 'database-row']);
 });

@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import * as Y from 'yjs';
 
 import { Blok as Editor } from '../../../../../src/blok';
+import { LONGEST_WAIT_MS, SavePlace } from '../../../../../src/components/modules/blockManager/save-order';
 import type { BlockYjsSync } from '../../../../../src/components/modules/blockManager/yjs-sync';
 import type { YjsManager } from '../../../../../src/components/modules/yjs';
 import { GRID_ORDER_KEY, GRID_ROWS_KEY } from '../../../../../src/components/modules/yjs/serializer';
@@ -305,6 +306,141 @@ describe('an edit while a save of its block runs', () => {
     await endLastFirst();
 
     expect(texts()).toEqual(OPENED);
+  });
+
+  const textOf = (id: string): Element => {
+    const field = document.querySelector(`[data-blok-id="${id}"] [data-blok-tool="paragraph"]`);
+
+    if (field === null) {
+      throw new Error(`no text in ${id}`);
+    }
+
+    return field;
+  };
+
+  it('a save that never ends does not hold back the next edit, and writes nothing if it ends after all', async () => {
+    const { editor, texts } = await open(false);
+
+    await letSavesEnd();
+    gate.shut = true;
+    gate.items = [{ id: 'old' }];
+    editor.blocks.getById('b')?.dispatchChange();
+    await vi.waitFor(() => expect(gate.waiting.length).toBeGreaterThanOrEqual(1));
+    const stuck = gate.waiting.splice(0);
+
+    gate.shut = false;
+    gate.items = undefined;
+    textOf('b').append(' typed');
+    await vi.waitFor(() => expect(texts()[1]).toEqual({ text: 'Text b typed' }));
+
+    // Nobody waits for the stuck one again.
+    const wait = vi.spyOn(SavePlace.prototype, 'waitForTurn');
+
+    textOf('b').append(' more');
+    await vi.waitFor(() => expect(wait).toHaveBeenCalled());
+    expect(wait.mock.results.map(({ value }) => value as unknown)).toEqual(wait.mock.results.map(() => undefined));
+
+    while (editor.history.canUndo()) {
+      editor.history.undo();
+      await letSavesEnd();
+    }
+    expect(texts()).toEqual(OPENED);
+    while (editor.history.canRedo()) {
+      editor.history.redo();
+      await letSavesEnd();
+    }
+    expect(texts()[1]).toEqual({ text: 'Text b typed more' });
+
+    stuck.forEach((end) => end());
+    await letSavesEnd();
+    expect(texts()[1]).toEqual({ text: 'Text b typed more' });
+  });
+
+  it('a save that ends very late writes nothing, also when the newer one had nothing to write', async () => {
+    const { editor, texts } = await open(false);
+
+    await letSavesEnd();
+    gate.shut = true;
+    gate.items = [{ id: 'old' }];
+    editor.blocks.getById('b')?.dispatchChange();
+    await vi.waitFor(() => expect(gate.waiting.length).toBeGreaterThanOrEqual(1));
+    const stuck = gate.waiting.splice(0);
+
+    gate.shut = false;
+    gate.items = undefined;
+    editor.blocks.getById('b')?.dispatchChange();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 3 * LONGEST_WAIT_MS);
+    });
+    stuck.forEach((end) => end());
+    await letSavesEnd();
+
+    expect(texts()).toEqual(OPENED);
+    expect(editor.history.canUndo()).toBe(false);
+  });
+
+  it('a save that fails does not hold back the next edit', async () => {
+    const { editor, texts } = await open(false);
+    const fails: Array<() => void> = [];
+
+    await letSavesEnd();
+    vi.spyOn(Slow.prototype, 'save').mockImplementationOnce(() => new Promise((_resolve, reject) => {
+      fails.push(() => reject(new Error('no save')));
+    }) as unknown as ParagraphData);
+    editor.blocks.getById('b')?.dispatchChange();
+    await vi.waitFor(() => expect(fails).toHaveLength(1));
+    textOf('b').append(' typed');
+    await task();
+    fails.forEach((fail) => fail());
+    await vi.waitFor(() => expect(texts()[1]).toEqual({ text: 'Text b typed' }));
+
+    editor.history.undo();
+    await letSavesEnd();
+    expect(texts()).toEqual(OPENED);
+  });
+
+  it('a letter typed while derived data saves again stays its own undo step', async () => {
+    const { editor, doc, texts } = await open(false);
+
+    await letSavesEnd();
+    gate.items = [{ id: 'picked' }];
+    editor.blocks.getById('b')?.dispatchChange();
+    await vi.waitFor(() => expect(texts()[1]).toMatchObject({ items: [{ id: 'picked' }] }));
+    gate.shut = true;
+    gate.items = [{ id: 'uploaded' }];
+    editor.blocks.getById('b')?.dispatchChange({ derived: true, from: ['items'] });
+    await vi.waitFor(() => expect(gate.waiting.length).toBeGreaterThanOrEqual(1));
+    // Makes that save old.
+    doc.updateBlockData('b', 'note', 'From the host');
+    doc.stopCapturing();
+    const held = gate.waiting.length;
+
+    textOf('b').append(' typed');
+    await vi.waitFor(() => expect(gate.waiting.length).toBeGreaterThan(held));
+    await letSavesEnd();
+    expect(texts()[1]).toMatchObject({ text: 'Text b typed', items: [{ id: 'uploaded' }] });
+
+    editor.history.undo();
+    await letSavesEnd();
+    expect(texts()[1]).toMatchObject({ text: 'Text b', items: [{ id: 'uploaded' }] });
+  });
+
+  it('typing in a block whose save answers at once waits for nothing', async () => {
+    const { texts } = await open(false);
+
+    await letSavesEnd();
+    const wait = vi.spyOn(SavePlace.prototype, 'waitForTurn');
+    const timers = vi.spyOn(globalThis, 'setTimeout');
+
+    for (const letter of 'twenty letters typed') {
+      textOf('b').append(letter);
+      await task();
+    }
+    await vi.waitFor(() => expect(texts()[1]).toEqual({ text: 'Text btwenty letters typed' }));
+
+    expect(wait.mock.calls.length).toBeGreaterThanOrEqual(20);
+    expect(wait.mock.results.filter(({ value }) => value !== undefined)).toEqual([]);
+    expect(timers.mock.calls.filter(([, delay]) => delay === LONGEST_WAIT_MS)).toEqual([]);
   });
 
   it('stops watching the block when its save fails', async () => {

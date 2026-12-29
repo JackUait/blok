@@ -25,7 +25,9 @@ async fn limited<T>(work: impl Future<Output = Result<T, Error>>) -> Result<T, E
 impl Manager {
     /// Runs change once all that the document's members sent before the call
     /// is worked through, and rechecks every member before the document serves
-    /// anything else. It answers how many members the recheck closed. wait
+    /// anything else. It answers how many members the recheck closed. When a
+    /// member could not be checked in time, it is closed and the error is
+    /// DeadlineExceeded. wait
     /// bounds the wait only; when it is over first, change does not run and
     /// the error is StillReceiving. Dropping the call gives the wait up too,
     /// but not a change that has begun, because it needs its recheck.
@@ -65,7 +67,7 @@ impl Manager {
             }
             // Opened meanwhile: its members may have been let in before the
             // change.
-            let more = limited(opened.recheck_access(&Token::new())).await;
+            let more = opened.recheck_everybody().await;
             Ok(result? + more?)
         })
         .await
@@ -96,7 +98,15 @@ impl Room {
         let mut st = self.state.lock().await;
         let changed = limited(change()).await;
         // Also after a failure: the change may have been made all the same.
-        let expelled = limited(self.recheck_access_locked(&mut st, &Token::new())).await;
+        let expelled = self.recheck_everybody_locked(&mut st, CHANGE_LIMIT).await;
         changed.and(expelled)
+    }
+
+    /// Waits for the document without a limit: a member that is not asked
+    /// would keep its old right.
+    async fn recheck_everybody(&self) -> Result<usize, Error> {
+        let _held = self.enter(&Token::new()).await?;
+        let mut st = self.state.lock().await;
+        self.recheck_everybody_locked(&mut st, CHANGE_LIMIT).await
     }
 }

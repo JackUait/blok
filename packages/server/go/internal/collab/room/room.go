@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -314,21 +315,30 @@ func (r *Room) join(ctx context.Context, member collab.Member) (*collab.JoinResu
 func (r *Room) recheckAccess(ctx context.Context) (int, error) {
 	expelled := 0
 	err := r.run(ctx, func() (err error) {
-		expelled, err = r.recheckAccessLocked(ctx)
+		expelled, err = r.recheckAccessLocked(ctx, false)
 		return err
 	})
 	return expelled, err
 }
 
-func (r *Room) recheckAccessLocked(ctx context.Context) (expelled int, err error) {
+// recheckAccessLocked stops when ctx ends. With closeUnchecked it goes on, and
+// closes every member that did not answer before that.
+func (r *Room) recheckAccessLocked(ctx context.Context, closeUnchecked bool) (expelled int, err error) {
 	if r.state != stateReady {
 		return 0, nil
 	}
 	for _, membership := range r.members.keys() {
 		wrote := membership.member.CanWrite()
-		access, err := r.memberAccessLocked(ctx, membership.member)
-		if err != nil {
-			return expelled, err
+		ask := r.memberAccessLocked
+		if closeUnchecked {
+			ask = r.memberAccessInTime
+		}
+		access, ended := ask(ctx, membership.member)
+		if ended != nil {
+			err = ended
+			if !closeUnchecked {
+				return expelled, err
+			}
 		}
 		if access != accessAllowed {
 			reason := collab.CloseForbidden
@@ -343,7 +353,7 @@ func (r *Room) recheckAccessLocked(ctx context.Context) (expelled int, err error
 			r.sendEncoded(membership, wire.Access{Write: writes})
 		}
 	}
-	return expelled, nil
+	return expelled, err
 }
 
 type access int
@@ -370,6 +380,35 @@ func (r *Room) memberAccessLocked(ctx context.Context, member collab.Member) (ac
 	}
 	r.logfSurviving(`collab: room "` + r.docID + `" could not recheck member access: ` + err.Error())
 	return accessUnknown, nil
+}
+
+// memberAccessInTime does not wait for a check that ignores its ended context.
+// A check that panics failed.
+func (r *Room) memberAccessInTime(ctx context.Context, member collab.Member) (access, error) {
+	if err := ctx.Err(); err != nil {
+		return accessUnknown, err
+	}
+	type answer struct {
+		access access
+		err    error
+	}
+	answered := make(chan answer, 1)
+	go func() {
+		got := answer{access: accessUnknown}
+		defer func() {
+			if failure := recover(); failure != nil {
+				r.logfSurviving(`collab: room "` + r.docID + `" could not recheck member access: ` + fmt.Sprint(failure))
+			}
+			answered <- got
+		}()
+		got.access, got.err = r.memberAccessLocked(ctx, member)
+	}()
+	select {
+	case got := <-answered:
+		return got.access, got.err
+	case <-ctx.Done():
+		return accessUnknown, ctx.Err()
+	}
 }
 
 func (r *Room) receive(ctx context.Context, membership *Membership, frame []byte) error {

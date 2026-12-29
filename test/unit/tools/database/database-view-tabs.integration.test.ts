@@ -696,13 +696,16 @@ describe('view tabs (feel/findings-toolbar)', () => {
       expect(own('[data-blok-database-title]')).toHaveFocus();
     });
 
-    it('is not drawn when read-only', async () => {
+    it('has "View database" alone when read-only', async () => {
       const api = await make(doc([table('v1', 'a0')]));
 
       await api.readOnly.set(true);
       await quiet();
+      titleMore()?.click();
+      await quiet();
 
-      expect(titleMore()).toBeNull();
+      expect([...document.querySelectorAll('[data-blok-item-name^="database-title-"]')].map((el) => el.getAttribute('data-blok-item-name')))
+        .toEqual(['database-title-view-database']);
     });
   });
 
@@ -785,13 +788,16 @@ describe('view tabs (feel/findings-toolbar)', () => {
       expect(more).toHaveFocus();
     }, PICKER_LOAD_TIMEOUT);
 
-    it('is not drawn when read-only', async () => {
+    it('has "View database" alone when read-only', async () => {
       const api = await make(doc());
 
       await api.readOnly.set(true);
       await quiet();
+      titleMore()?.click();
+      await quiet();
 
-      expect(titleMore()).toBeNull();
+      expect([...document.querySelectorAll('[data-blok-item-name^="database-title-"]')].map((el) => el.getAttribute('data-blok-item-name')))
+        .toEqual(['database-title-view-database']);
     });
   });
 });

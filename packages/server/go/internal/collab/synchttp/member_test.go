@@ -289,6 +289,70 @@ func TestAWholeBinaryMessageReachesTheRoomOnce(t *testing.T) {
 	}
 }
 
+// With no keep-alive nothing else ends it: our close waits behind the message
+// that the peer does not take.
+func TestAPeerThatTakesNothingIsCutWhenOurCloseCannotGoOut(t *testing.T) {
+	server, _ := wsPair(t)
+	member := NewSocketMember(MemberOptions{MaxQueuedBytes: 1 << 30, StuckClose: 200 * time.Millisecond})
+	table := NewConnectionTable(0, 1)
+	membership := newRecordingMembership()
+	member.Send(make([]byte, 32<<20))
+	done := runMember(t, member, server, membership, table.TryReserve("doc", "user:a"))
+	select {
+	case <-done:
+		t.Fatal("cut with no close asked for")
+	case <-time.After(500 * time.Millisecond):
+	}
+
+	member.RequestClose(CloseSlowConsumer)
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("still connected 5 s after the close")
+	}
+	select {
+	case <-membership.left:
+	default:
+		t.Fatal("still in the room")
+	}
+	if table.TryReserve("doc", "user:a") == nil {
+		t.Fatal("the lease was kept")
+	}
+}
+
+// Taking a right away waits for what a member sent. A message that still waits
+// for the room must not hold it once the member is cut.
+func TestAMemberCutForAStuckCloseIsNotWaitedFor(t *testing.T) {
+	server, client := wsPair(t)
+	membership := &waitingMembership{entered: make(chan struct{}), cancelled: make(chan struct{})}
+	member := NewSocketMember(MemberOptions{MaxQueuedBytes: 1 << 30, StuckClose: 200 * time.Millisecond})
+	member.Send(make([]byte, 32<<20))
+	done := runMember(t, member, server, membership, nil)
+	if _, err := client.Write(clientFrame(0x82, []byte{1})); err != nil {
+		t.Fatal(err)
+	}
+	<-membership.entered
+	worked := make(chan error, 1)
+	go func() { worked <- member.WorkedThrough(context.Background(), member.Received()) }()
+	select {
+	case <-worked:
+		t.Fatal("not waited for while the room still has its message")
+	case <-time.After(500 * time.Millisecond):
+	}
+
+	member.RequestClose(CloseSlowConsumer)
+
+	select {
+	case err := <-worked:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("still waited for 5 s after the close")
+	}
+	<-done
+}
+
 func TestAPeerThatNeverAnswersOurCloseIsAbortedAfterTheGrace(t *testing.T) {
 	server, client := wsPair(t)
 	member := NewSocketMember(MemberOptions{MaxQueuedBytes: 1, CloseGrace: 100 * time.Millisecond})

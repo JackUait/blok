@@ -2481,6 +2481,13 @@ button[data-blok-database-board-lane-count]:hover {
   transition: background-color 100ms ease-in-out, opacity 200ms ease;
 }
 
+/* A reader's only way to the full page, so it cannot wait for a hover. */
+@media (hover: none) {
+  [data-blok-database-title-more] {
+    opacity: 1;
+  }
+}
+
 /* Measured (research/07): 32px, 6px 12px, label 14px/16.8px 500, 20px icon.
    Notion's 20px radius and the pill role draw the same end at 32px. */
 [data-blok-database-tab] {

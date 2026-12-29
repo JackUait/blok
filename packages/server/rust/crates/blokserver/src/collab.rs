@@ -390,7 +390,11 @@ impl Server {
     /// loaded document against the Authorization hook and closes the ones
     /// that fail with 4403. It answers how many were closed. A client that
     /// offered blok-sync.access and may still read is not closed when it loses
-    /// or regains write: it is told, and stays.
+    /// or regains write: it is told, and stays. A check that fails closes its
+    /// member with 4503, and the client comes back to be checked again.
+    ///
+    /// When the call is dropped first, the members that were not asked yet keep
+    /// their rights. Call it again then.
     pub async fn recheck_access(&self, doc: &str) -> Result<usize, CollabError> {
         let manager = self.manager()?;
         manager.recheck_access(doc).await.map_err(CollabError::Room)
@@ -403,6 +407,10 @@ impl Server {
     /// new rights, and rechecks every connection as recheck_access does. No
     /// message is served between change and the recheck. It answers how many
     /// connections were closed.
+    ///
+    /// The recheck has 5 seconds for all connections together. Who is not
+    /// checked by then is closed with 4503 and comes back to be checked again.
+    /// The error is then `blok_collab_room::Error::DeadlineExceeded`.
     ///
     /// wait bounds the wait only. When it is over first, change does not run
     /// and the error is `blok_collab_room::Error::StillReceiving`. What comes

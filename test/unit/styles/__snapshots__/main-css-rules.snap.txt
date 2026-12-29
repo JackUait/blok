@@ -14744,6 +14744,10 @@ button[data-blok-database-board-lane-count]:hover {
   transition: background-color 100ms ease-in-out, opacity 200ms ease;
 }
 
+[@media (hover: none)] [data-blok-database-title-more] {
+  opacity: 1;
+}
+
 [data-blok-database-tab] {
   display: flex;
   align-items: center;

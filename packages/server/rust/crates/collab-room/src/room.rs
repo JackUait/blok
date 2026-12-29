@@ -9,6 +9,8 @@ use blok_collab_wire::{AwarenessEntry, Message};
 use blok_collab_workingset::{CURRENT_FORMAT, NO_LINEAGE, Tag};
 use blok_yjs::{Doc, Subscription};
 use tokio::sync::Notify;
+use tokio::task::JoinSet;
+use tokio::time::{Instant, timeout_at};
 
 use crate::activity::ActivityQueue;
 use crate::cancel::Token;
@@ -617,11 +619,7 @@ impl Room {
         self.recheck_access_locked(&mut st, caller).await
     }
 
-    pub(crate) async fn recheck_access_locked(
-        &self,
-        st: &mut State,
-        caller: &Token,
-    ) -> Result<usize, Error> {
+    async fn recheck_access_locked(&self, st: &mut State, caller: &Token) -> Result<usize, Error> {
         let mut expelled = 0;
         if st.phase != Phase::Ready {
             return Ok(0);
@@ -632,22 +630,83 @@ impl Room {
             };
             let wrote = member.can_write();
             let access = self.member_access_locked(caller, member.as_ref()).await?;
-            if access != Access::Allowed {
-                let reason = if access == Access::Unknown {
-                    CloseReason::AccessUnknown
-                } else {
-                    CloseReason::Forbidden
-                };
-                self.expel_locked(st, id, reason);
+            if !self.keeps_place_locked(st, id, member.as_ref(), access, wrote) {
                 expelled += 1;
-                continue;
-            }
-            let write = member.can_write();
-            if write != wrote && member.follows_access() {
-                self.send_encoded(member.as_ref(), &Message::Access { write });
             }
         }
         Ok(expelled)
+    }
+
+    /// Closes every member that is not checked within the limit, which is for
+    /// all of them together.
+    pub(crate) async fn recheck_everybody_locked(
+        &self,
+        st: &mut State,
+        limit: Duration,
+    ) -> Result<usize, Error> {
+        if st.phase != Phase::Ready {
+            return Ok(0);
+        }
+        let over = Instant::now() + limit;
+        let (mut expelled, mut late) = (0, false);
+        for id in st.members.keys() {
+            let Some(member) = st.members.get(&id).map(|e| e.member.clone()) else {
+                continue;
+            };
+            let wrote = member.can_write();
+            let answer = if Instant::now() < over {
+                self.member_access_by(over, member.clone()).await
+            } else {
+                None
+            };
+            late |= answer.is_none();
+            let access = answer.unwrap_or(Access::Unknown);
+            if !self.keeps_place_locked(st, id, member.as_ref(), access, wrote) {
+                expelled += 1;
+            }
+        }
+        if late {
+            return Err(Error::DeadlineExceeded);
+        }
+        Ok(expelled)
+    }
+
+    /// None when the time is over, which drops the check. It runs on its own
+    /// task, so a check that panics is a failed one.
+    async fn member_access_by(&self, over: Instant, member: Arc<dyn Member>) -> Option<Access> {
+        let mut check = JoinSet::new();
+        check.spawn(async move { member.recheck_access().await });
+        let answer = timeout_at(over, check.join_next()).await.ok()??;
+        Some(match answer {
+            Ok(answer) => self.judged(answer),
+            Err(err) => self.judged(Err(err.to_string().into())),
+        })
+    }
+
+    /// Closes a member without access, and tells one that stays when its right
+    /// to write changed.
+    fn keeps_place_locked(
+        &self,
+        st: &mut State,
+        id: u64,
+        member: &dyn Member,
+        access: Access,
+        wrote: bool,
+    ) -> bool {
+        if access != Access::Allowed {
+            let reason = if access == Access::Unknown {
+                CloseReason::AccessUnknown
+            } else {
+                CloseReason::Forbidden
+            };
+            self.expel_locked(st, id, reason);
+            return false;
+        }
+        let write = member.can_write();
+        if write != wrote && member.follows_access() {
+            self.send_encoded(member, &Message::Access { write });
+        }
+        true
     }
 
     /// A failed check lets nobody in, but it is no denial. The caller's cancel
@@ -665,15 +724,19 @@ impl Room {
             answer = member.recheck_access() => answer,
             () = caller.cancelled() => return Err(Error::Canceled),
         };
+        Ok(self.judged(answer))
+    }
+
+    fn judged(&self, answer: Result<bool, blok_collab::Error>) -> Access {
         match answer {
-            Ok(true) => Ok(Access::Allowed),
-            Ok(false) => Ok(Access::Denied),
+            Ok(true) => Access::Allowed,
+            Ok(false) => Access::Denied,
             Err(err) => {
                 self.logf_surviving(&format!(
                     "collab: room \"{}\" could not recheck member access: {err}",
                     self.doc_id
                 ));
-                Ok(Access::Unknown)
+                Access::Unknown
             }
         }
     }

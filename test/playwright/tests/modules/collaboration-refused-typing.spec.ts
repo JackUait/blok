@@ -3,6 +3,9 @@ import * as Y from 'yjs';
 
 import { TEST_PAGE_URL } from '../helpers/ensure-build';
 import { openSyncRoom, type SyncRoom } from '../helpers/sync-room';
+import { PHONE, typeOnScreen } from '../helpers/touch';
+import { DocumentStore } from '../../../../src/components/modules/yjs/document-store';
+import { YBlockSerializer, type YjsOutputBlockData } from '../../../../src/components/modules/yjs/serializer';
 
 const PARAGRAPH = '[data-blok-component="paragraph"] [contenteditable="true"]';
 /** Longer than a person types one word, so every word falls before the copy. */
@@ -25,6 +28,31 @@ const fill = (lines: readonly string[]) => (doc: Y.Doc): void => {
     blocks.set(`line-${index}`, block);
   });
   doc.getArray<string>('root').push(lines.map((_, index) => `line-${index}`));
+};
+
+const DATABASE: YjsOutputBlockData[] = [
+  { id: 'line-0', type: 'paragraph', data: { text: 'Plan' } },
+  { id: 'db-1',
+    type: 'database',
+    data: {
+      schema: [
+        { id: 'p-title', name: 'Name', type: 'title', position: 'a0' },
+        { id: 'p-notes', name: 'Notes', type: 'text', position: 'a1' },
+      ],
+      views: [{ id: 'v1', name: 'Table', type: 'table', position: 'a0', sorts: [], filters: [], visibleProperties: [] }],
+      activeViewId: 'v1',
+    },
+    content: ['r1'] },
+  { id: 'r1', type: 'database-row', parent: 'db-1', data: { position: 'a0', properties: { 'p-title': 'Alpha', 'p-notes': 'old' } } },
+];
+
+/** The same blocks as an editor stores them. */
+const fillWith = (blocks: YjsOutputBlockData[]) => (doc: Y.Doc): void => {
+  const store = new DocumentStore(new YBlockSerializer());
+
+  store.fromJSON(blocks);
+  Y.applyUpdate(doc, store.encodeStateAsUpdate());
+  store.destroy();
 };
 
 const textOf = (doc: Y.Doc, id: string): Y.Text => {
@@ -71,8 +99,8 @@ const getRefused = async (page: Page, room: SyncRoom): Promise<void> => {
   await expect.poll(room.wholeCopies, { message: 'the editor never asked for the page after the refusal' }).toBeGreaterThan(asked);
 };
 
-const withRoom = async (texts: readonly string[], run: (room: SyncRoom) => Promise<void>): Promise<void> => {
-  const room = await openSyncRoom({ seed: fill(texts) });
+const withRoom = async (content: readonly string[] | ((doc: Y.Doc) => void), run: (room: SyncRoom) => Promise<void>): Promise<void> => {
+  const room = await openSyncRoom({ seed: typeof content === 'function' ? content : fill(content) });
 
   try {
     await run(room);
@@ -194,6 +222,119 @@ test.describe('Typing after the room refused a change', () => {
 
       await expect(lines(page).first()).toHaveText('Plankanji');
       await expect.poll(room.text).toContain('Plankanji');
+    });
+  });
+
+  test('keeps the text nodes of the other lines, so marks painted on them stay', async ({ page }) => {
+    await withRoom(['Plan', 'Below'], async (room) => {
+      await join(page, room);
+      await getRefused(page, room);
+      await lines(page).nth(1).evaluate((line) => {
+        const range = document.createRange();
+
+        range.selectNodeContents(line);
+        Object.assign(window, { markedText: range });
+      });
+      await page.keyboard.type(' typed');
+      await expect.poll(room.text).toContain('Plan typed');
+
+      expect(await page.evaluate(() => {
+        const range = (window as unknown as { markedText: Range }).markedText;
+
+        return [range.toString(), range.startContainer.isConnected];
+      })).toEqual(['Below', true]);
+    });
+  });
+
+  test('keeps the caret of somebody else, once, on both pages', async ({ page, context }) => {
+    await withRoom(['Plan', 'Below'], async (room) => {
+      const other = await context.newPage();
+      const carets = (on: Page) => on.getByTestId('editor').locator('[data-blok-presence-caret]:not([data-blok-presence-selection])');
+
+      await join(page, room);
+      await join(other, room);
+      await other.bringToFront();
+      await lines(other).nth(1).click();
+      await expect(carets(page)).toHaveCount(1);
+
+      await page.bringToFront();
+      await getRefused(page, room);
+      await page.keyboard.type(' typed');
+      await expect.poll(room.text).toContain('Plan typed');
+
+      await expect(carets(page)).toHaveCount(1);
+      await expect(carets(other)).toHaveCount(1);
+    });
+  });
+
+  test('keeps an open cell editor and the letters in it', async ({ page }) => {
+    await withRoom(fillWith(DATABASE), async (room) => {
+      await join(page, room);
+      await getRefused(page, room);
+      const editor = page.locator('[data-blok-database-cell-editor]');
+
+      await page.locator('[data-blok-database-table-row][data-row-id="r1"] [role="gridcell"][data-property-id="p-notes"]').click();
+      await expect(editor).toBeVisible();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type('half');
+      await page.waitForTimeout(LATE);
+      await expect(editor).toBeVisible();
+      await page.keyboard.type(' done');
+      await page.keyboard.press('Enter');
+
+      await expect.poll(room.text).toContain('half done');
+    });
+  });
+
+  test('keeps an opened row and the letters in its title', async ({ page }) => {
+    await withRoom(fillWith(DATABASE), async (room) => {
+      await join(page, room);
+      await getRefused(page, room);
+      const row = page.locator('[data-blok-database-table-row][data-row-id="r1"]');
+      const drawer = page.locator('[data-blok-database-drawer]');
+
+      await row.hover();
+      await row.locator('[data-blok-database-table-open]').click();
+      await expect(drawer).toBeVisible();
+      const title = drawer.getByText('Alpha', { exact: true }).first();
+
+      await title.click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(' one');
+      await page.waitForTimeout(LATE);
+      await expect(drawer).toBeVisible();
+      await page.keyboard.type(' two');
+
+      await expect.poll(room.text).toContain('Alpha one two');
+    });
+  });
+
+  test.describe('on a phone', () => {
+    test.skip(({ browserName }) => browserName !== 'chromium', 'Only this browser can type as an on-screen keyboard does.');
+    test.use(PHONE);
+
+    test('takes the letters of an on-screen keyboard, and keeps it up', async ({ page }) => {
+      await withRoom(['Plan', 'Below'], async (room) => {
+        await join(page, room);
+        await getRefused(page, room);
+        // The keyboard goes down when the focus leaves, even for a moment.
+        await lines(page).first().evaluate((line) => {
+          const seen = { left: 0 };
+
+          line.addEventListener('blur', () => {
+            seen.left += 1;
+          });
+          Object.assign(window, { focusSeen: seen });
+        });
+        for (const word of [' one', ' two', ' three']) {
+          await typeOnScreen(page, word);
+          await page.waitForTimeout(LATE / 2);
+        }
+
+        await expect(lines(page).first()).toHaveText('Plan one two three');
+        await expect.poll(room.text).toContain('Plan one two three');
+        expect(await page.evaluate(() => (window as unknown as { focusSeen: { left: number } }).focusSeen.left)).toBe(0);
+      });
     });
   });
 

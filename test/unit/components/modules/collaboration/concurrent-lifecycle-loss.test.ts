@@ -1808,6 +1808,49 @@ describe('collaboration lifecycle — losing work across connect, disconnect and
       expect(docTexts(peer.core)).toEqual(room.texts());
     }, 30_000);
 
+    it('connects anew and asks again when the copy does not come for 80 seconds', async () => {
+      const { room, peer } = await joined('late-copy');
+      const waits = vi.spyOn(globalThis, 'setTimeout');
+
+      await refuse(room, () => addLine(peer, 'refused', 'R'));
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared, waiting');
+      await tick(20);
+
+      const giveUp = waits.mock.calls.find(([, ms]) => ms === 80_000)?.[0];
+
+      expect(giveUp, 'nothing ends the wait').toBeTypeOf('function');
+      // The answer that was asked for first never comes.
+      room.heldCopies = null;
+      (giveUp as () => void)();
+      await converge(room, () => room.texts()[0] === 'shared, waiting', 'the words after the second question');
+
+      expect(peer.sockets).toHaveLength(2);
+      expect(room.texts()).toEqual(['shared, waiting', 'below']);
+      expect(docTexts(peer.core)).toEqual(room.texts());
+    }, 30_000);
+
+    it('shows each person once, and keeps the others in view', async () => {
+      const { room, peer } = await joined('presence');
+      const other = await bootPeer(room, 'presence-other');
+      const names = (one: Peer): string[] => [...yjsOf(one).getAwarenessStates().values()]
+        .flatMap(({ probe }) => (typeof probe === 'string' ? [probe] : [])).sort();
+
+      await waitConnected(room, other);
+      yjsOf(peer).setAwarenessField('probe', 'mine');
+      yjsOf(other).setAwarenessField('probe', 'theirs');
+      await converge(room, () => names(peer).length === 2 && names(other).length === 2, 'both to see each other');
+      expect([names(peer), names(other)]).toEqual([['mine', 'theirs'], ['mine', 'theirs']]);
+
+      await refuse(room, () => addLine(peer, 'refused'));
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared, mine');
+      await arrive(room, () => room.texts()[0] === 'shared, mine');
+      await tick(300);
+      await settle(room);
+
+      expect(names(peer), 'the other person is gone from this page').toEqual(['mine', 'theirs']);
+      expect(names(other), 'this person is there twice, or not at all').toEqual(['mine', 'theirs']);
+    }, 30_000);
+
     it('closes the page when the right to write is taken in the gap', async () => {
       const { room, peer } = await joined('cut-to-view');
 

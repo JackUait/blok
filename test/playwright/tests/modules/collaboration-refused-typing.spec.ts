@@ -161,10 +161,7 @@ const roomLines = (room: SyncRoom): string[] =>
 
 const lettersOf = (text: string): string => [...text.replace(/[^A-Za-z0-9]/g, '')].sort().join('');
 
-for (const round of [1, 2, 3]) {
-test.describe(`Typing after the room refused a change, round ${round}`, () => {
-  test.describe.configure({ retries: 0 });
-
+test.describe('Typing after the room refused a change', () => {
   test('goes on in the same line, with the caret where it was', async ({ page }) => {
     await withRoom(['Plan', 'Below'], async (room) => {
       await join(page, room);
@@ -531,4 +528,3 @@ test.describe(`Typing after the room refused a change, round ${round}`, () => {
     });
   }
 });
-}

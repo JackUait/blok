@@ -14,8 +14,9 @@ export class SavePlace {
 
   /**
    * @param places - the places of the block's saves, in order
+   * @param onOvertaken - called when this save will write nothing any more
    */
-  constructor(private readonly places: Set<SavePlace>) {
+  constructor(private readonly places: Set<SavePlace>, private readonly onOvertaken?: () => void) {
     places.add(this);
   }
 
@@ -40,6 +41,7 @@ export class SavePlace {
   public overtake(): void {
     for (const place of this.placesBefore()) {
       place.isOvertaken = true;
+      place.onOvertaken?.();
     }
   }
 
@@ -83,13 +85,14 @@ export class SaveOrder {
   /**
    * Take the last place among the block's saves.
    * @param blockId - the block
+   * @param onOvertaken - called when the save will write nothing any more
    */
-  public take(blockId: string): SavePlace {
+  public take(blockId: string, onOvertaken?: () => void): SavePlace {
     const places = this.placesByBlock.get(blockId) ?? new Set<SavePlace>();
 
     this.placesByBlock.set(blockId, places);
 
-    return new SavePlace(places);
+    return new SavePlace(places, onOvertaken);
   }
 
   /**

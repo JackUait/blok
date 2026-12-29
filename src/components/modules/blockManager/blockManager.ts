@@ -3134,7 +3134,8 @@ export class BlockManager extends Module {
    * @param earlier - set when a save got old and runs again
    */
   private async saveAndEnqueueBlockDataWrite(block: Block, options?: SyncBlockDataOptions, pending?: () => void, earlier?: EarlierSaves): Promise<void> {
-    const place = earlier?.place ?? this.saveOrder.take(block.id);
+    // Undo waits for every pending write. One that never comes would hold it back for ever.
+    const place = earlier?.place ?? this.saveOrder.take(block.id, pending);
 
     try {
       await this.saveAndEnqueueInPlace(block, place, options, pending, earlier);

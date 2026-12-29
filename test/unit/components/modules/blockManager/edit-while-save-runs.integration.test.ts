@@ -257,6 +257,16 @@ describe('an edit while a save of its block runs', () => {
     expect(texts()[1]).toMatchObject({ items: expect.arrayContaining([{ id: 'first' }, { id: 'theirs' }]) });
   });
 
+  /** Opens a page for editing and waits until it is drawn: until then a reported change is held back. */
+  const openAndSettle = async (): Promise<Awaited<ReturnType<typeof open>>> => {
+    const opened = await open(false);
+
+    await vi.waitFor(() => expect(opened.isDrawingChange()).toBe(false));
+    await letSavesEnd();
+
+    return opened;
+  };
+
   /** Lets the held saves end one after another, the last one first. */
   const endLastFirst = async (): Promise<void> => {
     gate.shut = false;
@@ -269,11 +279,9 @@ describe('an edit while a save of its block runs', () => {
 
   for (const [order, endSaves] of [['in turn', letSavesEnd], ['the last one first', endLastFirst]] as const) {
     it(`a change the tool takes back while its saves run leaves no undo step (they end ${order})`, async () => {
-      const { editor, texts } = await open(false);
+      const { editor, texts } = await openAndSettle();
       const block = editor.blocks.getById('b');
 
-      // The cleanup of the opened page must not be among the held saves.
-      await letSavesEnd();
       // A picked file: the tool shows it and reports it twice.
       gate.shut = true;
       gate.items = [{ id: 'picked' }];
@@ -293,9 +301,8 @@ describe('an edit while a save of its block runs', () => {
   }
 
   it('a save that started first and ends last does not bring back what was taken away', async () => {
-    const { editor, texts } = await open(false);
+    const { editor, texts } = await openAndSettle();
 
-    await letSavesEnd();
     gate.shut = true;
     gate.items = [{ id: 'gone' }];
     editor.blocks.getById('b')?.dispatchChange();
@@ -319,9 +326,8 @@ describe('an edit while a save of its block runs', () => {
   };
 
   it('a save that never ends does not hold back the next edit, and writes nothing if it ends after all', async () => {
-    const { editor, texts } = await open(false);
+    const { editor, texts } = await openAndSettle();
 
-    await letSavesEnd();
     gate.shut = true;
     gate.items = [{ id: 'old' }];
     editor.blocks.getById('b')?.dispatchChange();
@@ -333,33 +339,39 @@ describe('an edit while a save of its block runs', () => {
     textOf('b').append(' typed');
     await vi.waitFor(() => expect(texts()[1]).toEqual({ text: 'Text b typed' }));
 
-    // Nobody waits for the stuck one again.
-    const wait = vi.spyOn(SavePlace.prototype, 'waitForTurn');
-
-    textOf('b').append(' more');
-    await vi.waitFor(() => expect(wait).toHaveBeenCalled());
-    expect(wait.mock.results.map(({ value }) => value as unknown)).toEqual(wait.mock.results.map(() => undefined));
-
-    while (editor.history.canUndo()) {
-      editor.history.undo();
-      await letSavesEnd();
-    }
+    editor.history.undo();
+    await letSavesEnd();
     expect(texts()).toEqual(OPENED);
-    while (editor.history.canRedo()) {
-      editor.history.redo();
-      await letSavesEnd();
-    }
-    expect(texts()[1]).toEqual({ text: 'Text b typed more' });
+    editor.history.redo();
+    await letSavesEnd();
+    expect(texts()[1]).toEqual({ text: 'Text b typed' });
 
     stuck.forEach((end) => end());
     await letSavesEnd();
-    expect(texts()[1]).toEqual({ text: 'Text b typed more' });
+    expect(texts()[1]).toEqual({ text: 'Text b typed' });
+  });
+
+  it('only the first edit waits for a save that never ends', async () => {
+    const { editor, texts } = await openAndSettle();
+
+    gate.shut = true;
+    editor.blocks.getById('b')?.dispatchChange();
+    await vi.waitFor(() => expect(gate.waiting.length).toBeGreaterThanOrEqual(1));
+    gate.waiting.splice(0);
+    gate.shut = false;
+    textOf('b').append(' typed');
+    await vi.waitFor(() => expect(texts()[1]).toEqual({ text: 'Text b typed' }));
+    const wait = vi.spyOn(SavePlace.prototype, 'waitForTurn');
+
+    textOf('b').append(' more');
+    await vi.waitFor(() => expect(texts()[1]).toEqual({ text: 'Text b typed more' }));
+    expect(wait).toHaveBeenCalled();
+    expect(wait.mock.results.filter(({ value }) => value !== undefined)).toEqual([]);
   });
 
   it('a save that ends very late writes nothing, also when the newer one had nothing to write', async () => {
-    const { editor, texts } = await open(false);
+    const { editor, texts } = await openAndSettle();
 
-    await letSavesEnd();
     gate.shut = true;
     gate.items = [{ id: 'old' }];
     editor.blocks.getById('b')?.dispatchChange();
@@ -380,10 +392,9 @@ describe('an edit while a save of its block runs', () => {
   });
 
   it('a save that fails does not hold back the next edit', async () => {
-    const { editor, texts } = await open(false);
+    const { editor, texts } = await openAndSettle();
     const fails: Array<() => void> = [];
 
-    await letSavesEnd();
     vi.spyOn(Slow.prototype, 'save').mockImplementationOnce(() => new Promise((_resolve, reject) => {
       fails.push(() => reject(new Error('no save')));
     }) as unknown as ParagraphData);
@@ -400,9 +411,8 @@ describe('an edit while a save of its block runs', () => {
   });
 
   it('a letter typed while derived data saves again stays its own undo step', async () => {
-    const { editor, doc, texts } = await open(false);
+    const { editor, doc, texts } = await openAndSettle();
 
-    await letSavesEnd();
     gate.items = [{ id: 'picked' }];
     editor.blocks.getById('b')?.dispatchChange();
     await vi.waitFor(() => expect(texts()[1]).toMatchObject({ items: [{ id: 'picked' }] }));
@@ -412,7 +422,7 @@ describe('an edit while a save of its block runs', () => {
     await vi.waitFor(() => expect(gate.waiting.length).toBeGreaterThanOrEqual(1));
     // Makes that save old.
     doc.updateBlockData('b', 'note', 'From the host');
-    doc.stopCapturing();
+    doc.beginGesture('discrete');
     const held = gate.waiting.length;
 
     textOf('b').append(' typed');
@@ -426,9 +436,8 @@ describe('an edit while a save of its block runs', () => {
   });
 
   it('typing in a block whose save answers at once waits for nothing', async () => {
-    const { texts } = await open(false);
+    const { texts } = await openAndSettle();
 
-    await letSavesEnd();
     const wait = vi.spyOn(SavePlace.prototype, 'waitForTurn');
     const timers = vi.spyOn(globalThis, 'setTimeout');
 

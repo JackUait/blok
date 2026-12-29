@@ -168,6 +168,11 @@ internal sealed class CollabRoom : IDisposable
   private readonly Action<string>? log;
   private readonly SemaphoreSlim lane = new(1, 1);
   private readonly CancellationTokenSource lifetime = new();
+
+  /// <summary>
+  /// Changed in the lane only, and under its own lock:
+  /// <see cref="AfterReceivedAsync"/> reads it from outside the lane.
+  /// </summary>
   private readonly HashSet<CollabMembership> members = [];
 
   /// <summary>
@@ -439,7 +444,12 @@ internal sealed class CollabRoom : IDisposable
           }
 
           var membership = new CollabMembership(this, member, tag);
-          members.Add(membership);
+
+          lock (members)
+          {
+            members.Add(membership);
+          }
+
           UpdateEvictionLocked();
           RecordActivityLocked(member.ActorId, CollabActivityKind.Joined);
 
@@ -476,43 +486,85 @@ internal sealed class CollabRoom : IDisposable
 
   internal Task<int> RecheckAccessAsync(CancellationToken cancellationToken)
   {
-    return RunAsync(
-        async () =>
-        {
-          if (state != RoomState.Ready)
-          {
-            return 0;
-          }
+    return RunAsync(() => RecheckAccessLockedAsync(cancellationToken), cancellationToken);
+  }
 
-          var expelled = 0;
+  private async Task<int> RecheckAccessLockedAsync(CancellationToken cancellationToken)
+  {
+    if (state != RoomState.Ready)
+    {
+      return 0;
+    }
 
-          foreach (var membership in members.ToArray())
-          {
-            var wrote = membership.Member.CanWrite;
+    var expelled = 0;
 
-            var access = await MemberAccessLockedAsync(membership.Member, cancellationToken);
+    foreach (var membership in members.ToArray())
+    {
+      var wrote = membership.Member.CanWrite;
 
-            if (access != MemberAccess.Allowed)
-            {
-              ExpelLocked(
-                  membership,
-                  access == MemberAccess.Unknown ? CollabCloseReason.AccessUnknown : CollabCloseReason.Forbidden);
-              expelled++;
+      var access = await MemberAccessLockedAsync(membership.Member, cancellationToken);
 
-              continue;
-            }
+      if (access != MemberAccess.Allowed)
+      {
+        ExpelLocked(
+            membership,
+            access == MemberAccess.Unknown ? CollabCloseReason.AccessUnknown : CollabCloseReason.Forbidden);
+        expelled++;
 
-            var writes = membership.Member.CanWrite;
+        continue;
+      }
 
-            if (writes != wrote && membership.Member.FollowsAccess)
-            {
-              Send(membership, SyncWire.Encode(new AccessFrame(writes)));
-            }
-          }
+      var writes = membership.Member.CanWrite;
 
-          return expelled;
-        },
-        cancellationToken);
+      if (writes != wrote && membership.Member.FollowsAccess)
+      {
+        Send(membership, SyncWire.Encode(new AccessFrame(writes)));
+      }
+    }
+
+    return expelled;
+  }
+
+  /// <summary>
+  /// Runs <paramref name="change"/> once all that the members sent before the
+  /// call is worked through, and rechecks every member in the same turn. The
+  /// token bounds the wait only.
+  /// </summary>
+  internal async Task<(int Expelled, Exception? Failure)> AfterReceivedAsync(
+      Func<CancellationToken, Task> change,
+      CancellationToken cancellationToken)
+  {
+    Task[] received;
+
+    lock (members)
+    {
+      received = [.. members.Select(membership => membership.Member.WorkedThroughAsync())];
+    }
+
+    try
+    {
+      await Task.WhenAll(received).WaitAsync(cancellationToken);
+      await lane.WaitAsync(cancellationToken);
+    }
+    catch (OperationCanceledException error)
+    {
+      throw new CollabStillReceivingException(error);
+    }
+
+    try
+    {
+      var expelled = 0;
+      var failure = await CollabHostChange.RunAsync(change, timeProvider);
+      // Also after a failure: the change may have been made all the same.
+      failure = await CollabHostChange.RunAsync(
+          async limit => expelled = await RecheckAccessLockedAsync(limit), timeProvider, failure);
+
+      return (expelled, failure);
+    }
+    finally
+    {
+      lane.Release();
+    }
   }
 
   private enum MemberAccess
@@ -574,7 +626,7 @@ internal sealed class CollabRoom : IDisposable
     return new ValueTask(RunAsync(
         () =>
         {
-          if (members.Remove(membership))
+          if (RemoveMemberLocked(membership))
           {
             WithdrawAwarenessLocked(membership);
             UpdateEvictionLocked();
@@ -3155,6 +3207,14 @@ internal sealed class CollabRoom : IDisposable
     return Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
   }
 
+  private bool RemoveMemberLocked(CollabMembership membership)
+  {
+    lock (members)
+    {
+      return members.Remove(membership);
+    }
+  }
+
   /// <summary>Stops serving one member and closes it; the room may be left empty, so the linger is re-armed.</summary>
   private void ExpelLocked(CollabMembership membership, CollabCloseReason reason)
   {
@@ -3162,7 +3222,7 @@ internal sealed class CollabRoom : IDisposable
     // the socket closes a moment later and finds nothing to remove, so it
     // reports no second Left. Without the report here that session never ends
     // at all and the host holds an expelled person in the document for good.
-    if (!members.Remove(membership))
+    if (!RemoveMemberLocked(membership))
     {
       return;
     }
@@ -3820,7 +3880,11 @@ internal sealed class CollabRoom : IDisposable
       RecordActivityLocked(membership.Member.ActorId, CollabActivityKind.Left);
     }
 
-    members.Clear();
+    lock (members)
+    {
+      members.Clear();
+    }
+
     Dispose();
     Closed?.Invoke(this);
   }

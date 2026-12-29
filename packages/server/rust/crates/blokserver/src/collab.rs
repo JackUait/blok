@@ -387,6 +387,46 @@ impl Server {
         manager.recheck_access(doc).await.map_err(CollabError::Room)
     }
 
+    /// ICollabRoomManager.AfterReceivedAsync: takes a right away without
+    /// losing what people already sent. It waits until every message that this
+    /// server received for doc before the call is worked through, under the
+    /// rights it came with. Then it runs change, where the host commits the
+    /// new rights, and rechecks every connection as recheck_access does. No
+    /// message is served between change and the recheck. It answers how many
+    /// connections were closed.
+    ///
+    /// wait bounds the wait only. When it is over first, change does not run
+    /// and the error is `blok_collab_room::Error::StillReceiving`. What comes
+    /// after the call does not lengthen the wait, and a connection that ended
+    /// is not waited for.
+    ///
+    /// change holds up everybody in doc, and is dropped after 5 seconds. It
+    /// must not call this server for the same doc: that waits for change
+    /// itself. The connections are rechecked after a change that failed too,
+    /// because it may have been committed. A call that is dropped gives its
+    /// wait up, but a change that has begun runs on, with its recheck.
+    ///
+    /// Use recheck_access where a right must end at once, such as a removed
+    /// person or a signed-out session. A client that is over the read-ahead
+    /// limit of 1 MiB has more on the way, and that counts as later. Call it
+    /// on each server that serves doc, as recheck_access.
+    pub async fn after_received<F, Fut>(
+        &self,
+        doc: &str,
+        wait: Duration,
+        change: F,
+    ) -> Result<usize, CollabError>
+    where
+        F: FnOnce() -> Fut + Send + 'static,
+        Fut: Future<Output = Result<(), blok_collab_room::Error>> + Send + 'static,
+    {
+        let manager = self.manager()?;
+        manager
+            .after_received(doc, wait, change)
+            .await
+            .map_err(CollabError::Room)
+    }
+
     /// ICollabDocumentPurger.PurgeDocumentAsync: authorize runs first; then
     /// open sockets close 4403 and the working set and journal are deleted.
     pub async fn purge_document<F>(

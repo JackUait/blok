@@ -1,8 +1,11 @@
 import type { BlokModules } from '../../../../types-internal/blok-modules';
 import type { SanitizerConfig } from '../../../../../types/configs/sanitizer-config';
+import type { BlockToolData } from '../../../../../types/tools/block-tool-data';
+import type { Block } from '../../../block';
 import { isTextSerializable, parseClipboardHtml } from '../../../../tools/table/table-cell-clipboard';
 import { serializeCellBlocksToHtml } from '../../../../tools/table/table-cell-paste';
 import type { CellContent, LegacyCellContent, TableCellsClipboard, TableClipboardCell } from '../../../../tools/table/types';
+import { rightAfter } from '../../blockManager/new-block-placement';
 import type { SanitizerConfigBuilder } from '../sanitizer-config';
 import type { ToolRegistry } from '../tool-registry';
 import type { HandlerContext } from '../types';
@@ -166,6 +169,24 @@ export const isTableCellPaste = (context: HandlerContext): boolean => {
 };
 
 /**
+ * Puts a pasted table in place of the current block, or right after it.
+ * @param BlockManager - the block manager
+ * @param data - the table's data
+ * @param replace - whether the current block goes
+ */
+export const insertPastedTable = (BlockManager: BlokModules['BlockManager'], data: BlockToolData, replace: boolean): Block => {
+  const { currentBlock } = BlockManager;
+
+  return BlockManager.insert({
+    tool: 'table',
+    data,
+    replace,
+    origin: 'paste',
+    ...(replace || currentBlock === undefined ? {} : rightAfter(currentBlock, BlockManager)),
+  });
+};
+
+/**
  * Handles pasting table cell clipboard data outside of a table.
  * Creates a new Table block with the pasted cell content.
  * Priority 90: higher than HTML (40) but lower than BlokData (100).
@@ -254,12 +275,7 @@ export class TableCellsHandler extends BasePasteHandler implements PasteHandler 
     const tableData = tableDataFromClipboard(payload);
 
     const canReplace = context.canReplaceCurrentBlock;
-    const block = BlockManager.insert({
-      tool: 'table',
-      data: tableData,
-      replace: canReplace,
-      origin: 'paste',
-    });
+    const block = insertPastedTable(BlockManager, tableData, canReplace);
 
     Caret.setToBlock(block, Caret.positions.END);
 

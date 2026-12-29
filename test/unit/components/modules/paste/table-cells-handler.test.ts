@@ -37,7 +37,7 @@ describe('TableCellsHandler', () => {
 
     mockBlok = {
       BlockManager: {
-        currentBlock: { tool: { isDefault: true }, isEmpty: true },
+        currentBlock: { id: 'current', parentId: null, tool: { isDefault: true }, isEmpty: true },
         insert: vi.fn().mockReturnValue(mockBlock),
       },
       Caret: {

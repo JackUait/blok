@@ -5,7 +5,7 @@ import { BlocksCutPasted } from '../../events/BlocksCutPasted';
 import { followsSibling } from '../../utils/follows-sibling';
 import { isAskingBeforeDelete } from '../../utils/delete-confirm';
 import { selectionRoots } from '../../utils/selection-roots';
-import { isSelfPlacedParent } from '../blockManager/new-block-placement';
+import { rightAfter } from '../blockManager/new-block-placement';
 import { isPasteContinuation, PREPARE_PASTE_EVENT, recordPasteHandling, type PastePreparation } from '../../utils/paste-continuation';
 import { log } from '../../utils/logger';
 import { inOneUndoStep } from '../../utils/one-undo-step';
@@ -1245,27 +1245,13 @@ export class Paste extends Module {
 
   /**
    * An empty block right after `block` and its children, at its level.
-   * A table or database places its children itself, so under one the insert
-   * keeps the flat index and names the parent. The index alone names none in a
-   * database row, and past the last cell it means "after the table".
    * @param block - the block to land after
    */
   private insertAfterSubtree(block: Block): Block {
     const { BlockManager } = this.Blok;
-    const parent = block.parentId === null ? undefined : BlockManager.getBlockById(block.parentId);
+    const { placement, index, parentId } = rightAfter(block, BlockManager);
 
-    if (parent === undefined || !isSelfPlacedParent(parent, id => BlockManager.getBlockById(id))) {
-      return BlockManager.insert({ placement: { parentId: block.parentId, afterId: block.id } });
-    }
-    const isUnder = (candidate: Block | undefined): boolean => {
-      const walk = (id: string | null): boolean => id !== null && (id === block.id || walk(BlockManager.getBlockById(id)?.parentId ?? null));
-
-      return candidate !== undefined && walk(candidate.parentId);
-    };
-    const start = BlockManager.getBlockIndex(block) + 1;
-    const end = BlockManager.blocks.slice(start).findIndex(candidate => !isUnder(candidate));
-
-    return BlockManager.insertInsideParent(parent.id, end === -1 ? BlockManager.blocks.length : start + end);
+    return parentId === undefined ? BlockManager.insert({ placement }) : BlockManager.insertInsideParent(parentId, index ?? BlockManager.blocks.length);
   }
 
   /**

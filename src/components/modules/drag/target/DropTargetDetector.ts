@@ -750,6 +750,12 @@ export class DropTargetDetector {
     const containerAbove = canUsePreviousBlock ? null : this.siblingContainerAbove(targetBlock, previousBlock);
 
     if (containerAbove !== null) {
+      const inside = this.closedUpToggleTarget(containerAbove, clientX, sourceBlock, elementUnderCursor);
+
+      if (inside !== null) {
+        return inside;
+      }
+
       return { block: containerAbove, edge: 'bottom', depth: 0, parentId: containerAbove.parentId, after: true };
     }
 
@@ -1422,9 +1428,13 @@ export class DropTargetDetector {
       return { block: above, edge: 'bottom', depth: 0, parentId: above.parentId, after: true };
     }
 
+    // Under the row, not on it: its bottom slot is after it, never its first child's.
+    const under = clientY > above.holder.getBoundingClientRect().bottom && takesDropAsFirstChild(above);
+
     return this.determineHorizontalTarget(above, above.holder, clientX, clientY)
       ?? (holderRect.height >= DRAG_CONFIG.gutterTallHolder ? this.upperRowSlot(above, clientX, clientY, sourceBlock, elementUnderCursor) : null)
       ?? this.containerExitTarget(above, above.holder, clientX, clientY, false, sourceBlock, elementUnderCursor)
+      ?? (under ? { block: above, edge: 'bottom', depth: 0, parentId: above.parentId, after: true } : null)
       ?? this.resolveToggleNesting({ block: above, edge: 'bottom', depth: this.calculateTargetDepth(above, 'bottom', sourceBlock, clientX, clientY), parentId: null }, elementUnderCursor);
   }
 
@@ -1644,6 +1654,25 @@ export class DropTargetDetector {
     return besideRow
       ? { block: row, edge: isRtl ? 'left' : 'right', depth: 0, parentId: this.findEnclosingColumnId(row) }
       : at(k - 1);
+  }
+
+  /**
+   * The slot above a block that closes up on an open toggle: the lines in and
+   * after the toggle stack on its last row, so x picks the level, as over that
+   * row itself. Null for any other container, and beside the lines.
+   */
+  private closedUpToggleTarget(container: Block, clientX: number, sourceBlock: Block, elementUnderCursor: Element): DropTarget | null {
+    if (this.touchDrag || container.name !== 'toggle' || !isOpenToggleBlock(container)) {
+      return null;
+    }
+    const row = this.deepestLastRow(container);
+
+    if (row === container || this.sourceBlocks.includes(row) || !closesUpOnLastRow(container, row)) {
+      return null;
+    }
+    const target = this.toggleChainTarget(container, clientX, row.holder.getBoundingClientRect().bottom, sourceBlock, elementUnderCursor);
+
+    return target?.edge === 'bottom' ? target : null;
   }
 
   /** The row under the pointer: down through open toggles to the last shown child level with it. */

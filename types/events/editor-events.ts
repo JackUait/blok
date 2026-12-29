@@ -332,6 +332,33 @@ export interface DatabaseRowNotMovedPayload {
 }
 
 /**
+ * Payload for the `layer:changed` event: something opened over the page, or went away.
+ */
+export interface LayerChangedPayload {
+  /** The same when the layer opens and when it closes, and never used again. */
+  readonly id: string;
+
+  /**
+   * `sheet`: slides in from the bottom of a phone. A page inside a sheet is a layer of its own.
+   * `preview`: a file shown large.
+   * `dialog`: any other dialog.
+   */
+  readonly kind: 'dialog' | 'sheet' | 'preview';
+
+  /** The layer fills the window, instead of a card over it. As it was when the layer opened. */
+  readonly coversWindow: boolean;
+
+  /** `true` when it opens. `false` when it starts to close, whatever closed it. */
+  readonly open: boolean;
+
+  /**
+   * Closes the layer as its own Close button does. For a page inside a sheet: goes back to the page before it.
+   * @returns `false` when the layer stays, for instance because it asks about unsaved changes
+   */
+  readonly close: () => boolean;
+}
+
+/**
  * Map of editor lifecycle event name -> payload.
  *
  * Subscribers get fully typed payloads for these well-known events while the

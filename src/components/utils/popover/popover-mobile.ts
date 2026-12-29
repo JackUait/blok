@@ -80,6 +80,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
       container: this.nodes.popoverContainer,
       canGrow: () => this.nodes.items.scrollHeight > this.nodes.items.clientHeight,
       onClose: () => this.hide(),
+      from: () => [this.params.trigger, this.previouslyFocusedElement],
     });
     this.nodes.overlay = this.form.overlay;
 
@@ -183,6 +184,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
 
     this.history.pop();
     this.updateItemsAndHeader(this.history.currentItems, this.history.currentTitle);
+    this.form.setPages(this.history.depth, () => this.navigateBack());
   }
 
   /**
@@ -263,6 +265,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
     this.restorePreviousFocus();
 
     this.history.reset();
+    this.form.setPages(0, () => this.navigateBack());
 
     this.isHidden = true;
   }
@@ -315,6 +318,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
       title: item.title,
       items: item.children,
     });
+    this.form.setPages(this.history.depth, () => this.navigateBack());
 
     item.onChildrenOpen();
   }

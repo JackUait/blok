@@ -271,9 +271,9 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
     if (isBand(band)) {
       event.preventDefault();
       this.markBoxing(true);
-      // Core tells a taker only that the band left, not that it ended.
-      document.addEventListener('pointerup', this.endLasso, { once: true });
-      document.addEventListener('pointercancel', this.endLasso, { once: true });
+      // Core tells a taker only that the band left, not that it ended. On window: core's own
+      // mouseup listener on document sends the band once more, and would set the mark again.
+      window.addEventListener('mouseup', this.finishLasso, { once: true });
     } else {
       this.endLasso();
     }
@@ -281,14 +281,23 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
   };
 
   private readonly endLasso = (): void => {
-    document.removeEventListener('pointerup', this.endLasso);
-    document.removeEventListener('pointercancel', this.endLasso);
+    window.removeEventListener('mouseup', this.finishLasso);
     this.markBoxing(false);
   };
 
   private boxing = false;
 
-  /** Cards under a running box take no hover: Notion shows no pill or hint while it runs. */
+  private readonly finishLasso = (): void => {
+    this.endLasso();
+    this.rest();
+  };
+
+  /** After a box Notion shows no pill or band under the still pointer (dnd lab db-board-box-select-gesture). */
+  private rest(): void {
+    restUntilPointerMoves(this.root?.querySelector<HTMLElement>('[data-blok-database-board]') ?? null);
+  }
+
+  /** Notion shows no pill, property fill or hint on a card under a running box. */
   private markBoxing(on: boolean): void {
     if (this.root !== null && this.root.hasAttribute('data-blok-database-boxing') !== on) {
       this.root.toggleAttribute('data-blok-database-boxing', on);
@@ -370,10 +379,8 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
     const drawn = this.box?.el !== null && this.box?.el !== undefined;
 
     this.box?.el?.remove();
-    // The cards take the pointer again at once, so a press right after the box still grabs one.
     this.markBoxing(false);
-    // After a box Notion shows no pill or band under the still pointer (dnd lab db-board-box-select-gesture).
-    if (drawn) restUntilPointerMoves(this.root?.querySelector<HTMLElement>('[data-blok-database-board]') ?? null);
+    if (drawn) this.rest();
     this.box = null;
     document.removeEventListener('pointermove', this.onBoxMove);
     document.removeEventListener('pointerup', this.endBox);

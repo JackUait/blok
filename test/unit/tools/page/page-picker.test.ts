@@ -74,6 +74,7 @@ const { popovers, MockPopover } = vi.hoisted(() => {
 
 vi.mock('../../../../src/components/utils/popover', () => ({
   PopoverDesktop: MockPopover,
+  popoverOrSheet: (params: ConstructorParameters<typeof MockPopover>[0]) => new MockPopover(params),
 }));
 
 import { LightweightI18n } from '../../../../src/components/i18n/lightweight-i18n';

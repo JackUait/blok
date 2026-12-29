@@ -100,8 +100,11 @@ describe('table column headers', () => {
 });
 
 describe('board drag box', () => {
-  it('cards under a running drag box take no pointer, so no hover pill or hint shows', () => {
-    expect(ruleBody(database, '[data-blok-database-boxing] [data-blok-database-card]')).toContain('pointer-events: none');
+  // Notion darkens the card under the pointer and shows `pointer` on it, with no pill, property fill or hint.
+  it('the card under a running drag box keeps its hover fill, and its parts take no pointer', () => {
+    expect(ruleBody(database, '[data-blok-database-boxing] [data-blok-database-card]')).toBe('');
+    expect(ruleBody(database, '[data-blok-database-boxing] [data-blok-database-card] > *')).toContain('pointer-events: none');
+    expect(ruleBody(database, '[data-blok-database-boxing] [data-blok-database-card] [data-blok-database-card-actions]')).toContain('opacity: 0');
   });
 });
 
@@ -117,9 +120,14 @@ describe('selection highlights are Notion blue', () => {
   });
 
   // Notion: a box-selected card gets a 0.14 blue plate, 2px in, with the card's corner.
-  it('paints a box-selected card with the selection plate', () => {
-    expect(ruleBody(database, '[data-blok-database-card][data-blok-database-row-selected]::after'))
-      .toContain('background-color: var(--blok-blue-fill-selection-overlay)');
+  // Highlight rule 7; a gallery card is the same plate (r19 db-gallery-card-reorder: 334x224.63 on 338x228.63, radius 10).
+  it.each(['[data-blok-database-card]', '[data-blok-database-gallery-card]'])('paints a selected %s with the selection plate, 2px in', (card) => {
+    const plate = ruleBody(database, `${card}[data-blok-database-row-selected]::after`);
+
+    expect(plate).toContain('background-color: var(--blok-blue-fill-selection-overlay)');
+    expect(plate).toContain('opacity: 1');
+    expect(ruleBody(database, `${card}[data-blok-database-row-selected]`)).toContain('background-image: none');
+    expect(ruleBody(database, `${card}::after`)).toContain('inset: var(--blok-space-0-5)');
   });
 });
 
@@ -211,9 +219,20 @@ describe('list row press and drag (research/verify/db1.json)', () => {
 });
 
 describe('board column reorder (research/verify/db1.json)', () => {
-  // Notion's slid header carries its own column tint, opaque on the page fill, over the column it now sits on.
-  it('paints a slid header with its own tint on the page fill', () => {
-    expect(ruleBody(database, '[data-blok-database-column-header][data-blok-database-column-sliding]'))
+  // r19 db-board-column-reorder: the slot the moved header left is the page color, so the column's own tint starts under its header.
+  it('starts the column tint under the header while a header drags', () => {
+    expect(ruleBody(database, '[data-blok-database-column-reordering] [data-blok-database-column]:not([data-sub-group])'))
+      .toContain('background: linear-gradient(var(--_blok-group-tint, var(--blok-fill-soft-overlay)), var(--_blok-group-tint, var(--blok-fill-soft-overlay))) 0 40px no-repeat');
+    expect(ruleBody(database, '[data-blok-database-column-reordering] [data-blok-database-board-column-head]')).toContain('background-color: transparent');
+  });
+
+  // The strip is as wide as the column, which holds its header 8px in.
+  it('paints every header with its own tint on the page fill, as wide as its column', () => {
+    const strip = ruleBody(database, '[data-blok-database-column-reordering] [data-blok-database-column-header]::before');
+
+    expect(strip).toContain('inset: 0 calc(-1 * var(--blok-space-2))');
+    expect(strip).toContain('z-index: -1');
+    expect(strip)
       .toContain('background: linear-gradient(var(--_blok-group-tint, var(--blok-fill-soft-overlay)), var(--_blok-group-tint, var(--blok-fill-soft-overlay))), var(--blok-fill-page)');
   });
 
@@ -225,11 +244,22 @@ describe('board column reorder (research/verify/db1.json)', () => {
 describe('board multi-card drag (research/verify/db1.json)', () => {
   // Notion's carried cards show no selection plate while they drag; the plates come back on the drop.
   it('hides the selection plates of the cards being dragged', () => {
-    expect(ruleBody(database, '[data-blok-database-dragging] [data-blok-database-card][data-blok-database-row-selected]::after')).toContain('opacity: 0');
+    for (const card of ['[data-blok-database-card]', '[data-blok-database-gallery-card]']) {
+      expect(ruleBody(database, `[data-blok-database-dragging] ${card}[data-blok-database-row-selected]::after`)).toContain('opacity: 0');
+    }
+  });
+
+  // Notion's unpressed copy is the resting white card at 0.4, so the text under it fades.
+  it('gives a carried copy the resting card fill', () => {
+    expect(ruleBody(database, '[data-blok-database-ghost][data-carried] > [data-blok-database-card]'))
+      .toContain('background-color: var(--_blok-group-card, var(--blok-fill-raised))');
+    expect(ruleBody(database, '[data-blok-database-ghost][data-carried] > [data-blok-database-gallery-card]'))
+      .toContain('background-color: var(--blok-board-item-default-fill)');
   });
 
   // Notion shows the ✎⋯ pill only on the copy under the pointer.
   it('hides the pill on carried copies', () => {
+    expect(ruleBody(database, '[data-blok-database-ghost][data-carried] > [data-blok-database-gallery-card] [data-blok-database-card-actions]')).toContain('opacity: 0');
     expect(ruleBody(database, '[data-blok-database-ghost][data-carried] > [data-blok-database-card] [data-blok-database-card-actions]')).toContain('opacity: 0');
   });
 });

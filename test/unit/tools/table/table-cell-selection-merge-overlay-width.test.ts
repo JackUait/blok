@@ -6,8 +6,8 @@ const CELL_ROW_ATTR = 'data-blok-table-cell-row';
 const CELL_COL_ATTR = 'data-blok-table-cell-col';
 const OVERLAY_ATTR = 'data-blok-table-selection-overlay';
 
-vi.mock('../../../../src/components/utils/popover', () => ({
-  PopoverDesktop: class MockPopoverDesktop {
+vi.mock('../../../../src/components/utils/popover', () => {
+  class MockPopoverDesktop {
     private el = document.createElement('div');
     show(): void {
       document.body.appendChild(this.el);
@@ -21,13 +21,18 @@ vi.mock('../../../../src/components/utils/popover', () => ({
     getElement(): HTMLElement {
       return this.el;
     }
-  },
-  PopoverItemType: {
-    Default: 'default',
-    Separator: 'separator',
-    Html: 'html',
-  },
-}));
+  }
+
+  return {
+    PopoverDesktop: MockPopoverDesktop,
+    popoverOrSheet: () => new MockPopoverDesktop(),
+    PopoverItemType: {
+      Default: 'default',
+      Separator: 'separator',
+      Html: 'html',
+    },
+  };
+});
 
 vi.mock('../../../../src/tools/table/table-cell-color-picker', () => ({
   createCellColorPicker: () => ({ element: document.createElement('div') }),

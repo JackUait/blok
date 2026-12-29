@@ -369,6 +369,7 @@ export function openFilePreview(opts: FilePreviewOptions): () => void {
     directionSource: opts.directionSource,
     role: 'dialog',
     label,
+    kind: 'preview',
     initialFocus: () => closeButton,
     onDismiss: () => dialogHandle.closeAnimated(),
     onClose: () => {

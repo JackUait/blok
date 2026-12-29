@@ -274,8 +274,28 @@ describe('board and list take a lasso', () => {
       lasso(area(board), null);
       expect(board.hasAttribute('data-blok-database-boxing')).toBe(false);
       lasso(area(board), { left: 250, top: 100, right: 300, bottom: 160 });
-      pointer('pointerup', document, 300, 160);
+      document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
       expect(board.hasAttribute('data-blok-database-boxing')).toBe(false);
+    });
+
+    // Core's own mouseup handler sends the band once more; a mark left behind hides every card's pill.
+    it('clears the mark after the band core sends on the release itself, and rests until the pointer moves', () => {
+      const board = mount(vi.fn());
+      const band = { left: 250, top: 100, right: 300, bottom: 160 };
+      const late = (): void => {
+        lasso(area(board), band);
+      };
+
+      document.addEventListener('mouseup', late);
+      lasso(area(board), band);
+      pointer('pointerup', document, 300, 160);
+      document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      document.removeEventListener('mouseup', late);
+
+      expect(board.hasAttribute('data-blok-database-boxing')).toBe(false);
+      expect(area(board).hasAttribute('data-resting')).toBe(true);
+      pointer('pointermove', document, 301, 160);
+      expect(area(board).hasAttribute('data-resting')).toBe(false);
     });
 
     it('a drag box stops the text selection the drag would start', () => {

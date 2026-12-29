@@ -366,7 +366,7 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
       ({ ...P(id, id, parent), ...(content.length > 0 ? { content } : {}) });
     const treeOf = (snap: { saved: unknown }): Array<[string, string | null]> => savedOf(snap).map(bl => [bl.id, bl.parent ?? null]);
 
-    /** Merges `ids`, and gives the snapshots and the removals the host heard of, in order. */
+    /** Merges `ids`, and gives the snapshots and the removals the host heard of, in order. The first is replaced: it is told as removed too. */
     const merge = async (blocks: OutputBlockData[], ids: string[]): Promise<{
       before: { saved: unknown }; after: { saved: unknown }; removed: Array<[string, unknown]>;
     }> => {
@@ -374,7 +374,7 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
       const heard = { on: true };
       const b = await boot(blocks, {
         ...MULTI_CONFIG,
-        onChange: (_api: unknown, change: CustomEvent | CustomEvent[]) => {
+        onChange: (_api: unknown, change: CustomEvent<{ target: { id: string }; index?: number }> | Array<CustomEvent<{ target: { id: string }; index?: number }>>) => {
           for (const event of [change].flat()) {
             if (heard.on && event.type === 'block-removed') {
               removed.push([event.detail.target.id, event.detail.index]);
@@ -385,7 +385,8 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
       const act = menuAction(b, ids[0], ['convert-to', 'multi'], ids.slice(1));
       const { before, after } = await expectExactUndo(b, async () => {
         await act();
-        await vi.waitFor(() => expect(removed.length).toBeGreaterThanOrEqual(ids.length > 1 ? 1 : 0), { timeout: 3_000 });
+        // The host hears late: a change is told up to 400 ms after it.
+        await new Promise<void>(resolve => setTimeout(resolve, 700));
         heard.on = false;
       });
 
@@ -399,7 +400,7 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
 
       expect(treeOf(after)).toEqual([['c1', null], ['a1', null], ['a2', null], ['b1', null], ['out', null]]);
       expect(dataOf(after, 'c1')).toEqual({ items: [{ content: 'c1' }, { content: 'a' }, { content: 'b' }] });
-      expect(removed.map(([id]) => id)).toEqual(['a', 'b']);
+      expect(removed.map(([id]) => id)).toEqual(['c1', 'a', 'b']);
     });
 
     it('a child that stays keeps its own children, inside a callout too', async () => {
@@ -423,7 +424,7 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
 
       expect(savedOf(after).map(bl => bl.id)).toEqual(['a', 'a1', 'out']);
       expect(dataOf(after, 'a')).toEqual({ items: [{ content: 'a' }, { content: 'b' }] });
-      expect(removed.map(([id]) => id)).toEqual(['b']);
+      expect(removed.map(([id]) => id)).toEqual(['a', 'b']);
     });
 
     it('a container and a block deep inside it, without the one between them', async () => {
@@ -434,13 +435,13 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
 
       expect(treeOf(after)).toEqual([['c1', null], ['out', null]]);
       expect(dataOf(after, 'c1')).toEqual({ items: ['c1', 'a', 'g', 'd'].map(content => ({ content })) });
-      expect(removed.map(([id]) => id)).toEqual(['a', 'd']);
+      expect(removed.map(([id]) => id)).toEqual(['c1', 'a', 'd']);
     });
 
     it('the host hears of each block first to last, at the place it had then', async () => {
       const { removed } = await merge([N('c1'), N('c2'), N('c3'), N('c4'), OUT], ['c1', 'c2', 'c3', 'c4']);
 
-      expect(removed).toEqual([['c2', 1], ['c3', 1], ['c4', 1]]);
+      expect(removed).toEqual([['c1', 0], ['c2', 1], ['c3', 1], ['c4', 1]]);
     });
 
     it('many lines of a cell save the table and write the document as often as few', async () => {

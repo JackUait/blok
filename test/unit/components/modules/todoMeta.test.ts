@@ -74,6 +74,43 @@ describe('to-do assignees and due date in the editor', () => {
     expect(button?.children[0].classList.contains('size-[18px]')).toBe(true);
   });
 
+  for (const [when, delay] of [['at once', 0], ['after a delay', 5]] as const) {
+    it(`asks for the people once when the list fails ${when}, and names the assignee after a later load works`, async () => {
+      const answer = { fails: true };
+      const list = vi.fn(async () => {
+        // An endless loop of failures would never let this test end.
+        if (list.mock.calls.length > 20) {
+          return new Promise<never>(() => undefined);
+        }
+        if (delay > 0) {
+          await new Promise((resolve) => {
+            setTimeout(resolve, delay);
+          });
+        }
+        if (answer.fails) {
+          throw new Error('down');
+        }
+
+        return [{ id: 'u1', name: 'Ann Lee' }];
+      });
+
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      await open({ assignees: [{ id: 'u1' }] }, { list });
+      await new Promise((resolve) => {
+        setTimeout(resolve, 200);
+      });
+      const button = box().querySelector<HTMLElement>('[data-blok-todo-assignee]');
+
+      expect(list).toHaveBeenCalledTimes(1);
+      expect(button?.getAttribute('aria-label')).not.toContain('Ann Lee');
+
+      answer.fails = false;
+      button?.click();
+      await vi.waitFor(() => expect(button?.getAttribute('aria-label')).toBe('Assignee: Ann Lee'), { timeout: 10000 });
+      expect(list).toHaveBeenCalledTimes(2);
+    });
+  }
+
   it('offers Add assignee only when the editor has people', async () => {
     await open({}, PEOPLE);
     expect(box().querySelector('[data-blok-todo-add="assignee"]')).not.toBeNull();

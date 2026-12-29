@@ -52,10 +52,8 @@ export class TodoMeta extends Module {
 
   /** Paints the assignee buttons this editor owns, from DateMentions' scan. */
   public paint(buttons: readonly HTMLElement[]): void {
-    const people = this.Blok.PersonMentions;
-
-    if (buttons.length > 0 && people.enabled && people.known === null) {
-      void people.load().then(() => this.paint(buttons.filter((button) => button.isConnected)), () => undefined);
+    if (buttons.length > 0) {
+      this.Blok.PersonMentions.loadForPaint();
     }
     buttons.forEach((button) => this.paintAssignees(button));
   }

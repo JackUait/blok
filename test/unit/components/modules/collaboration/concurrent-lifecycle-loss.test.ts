@@ -1907,7 +1907,9 @@ describe('collaboration lifecycle — losing work across connect, disconnect and
 
       it.each(['before the refusal', 'after the refusal'])('has the words that were typed %s, when the delete came after the new copy', async (when) => {
         const { room, peer, other, setOnline } = await pair(`deleted-after-${when.split(' ')[0]}`);
-        const write = (): void => yjsOf(peer).updateBlockData('b2', 'text', 'below NEW');
+        const write = (): void => {
+          yjsOf(peer).updateBlockData('b2', 'text', 'below NEW');
+        };
 
         setOnline(false);
         if (when === 'before the refusal') {

@@ -267,6 +267,26 @@ test.describe('Typing after the room refused a change', () => {
     });
   });
 
+  test('keeps an open menu, and what is picked in it', async ({ page }) => {
+    await withRoom(['Plan', 'Below'], async (room) => {
+      await join(page, room);
+      await getRefused(page, room);
+      const menu = page.locator('[data-blok-testid="toolbox-popover"][data-blok-popover-opened="true"]');
+
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('/');
+      await expect(menu).toHaveCount(1);
+      await page.waitForTimeout(LATE);
+      await expect(menu).toHaveCount(1);
+      await menu.locator('[data-blok-item-name="header-2"]').first().click();
+      await page.keyboard.type('Ropes');
+
+      await expect(page.getByRole('heading', { level: 2, name: 'Ropes' })).toBeVisible();
+      await expect.poll(room.text).toContain('Ropes');
+      await expect(lines(page)).toHaveText(['Plan', 'Below']);
+    });
+  });
+
   test('keeps an open cell editor and the letters in it', async ({ page }) => {
     await withRoom(fillWith(DATABASE), async (room) => {
       await join(page, room);

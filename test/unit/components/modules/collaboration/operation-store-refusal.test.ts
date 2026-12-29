@@ -288,4 +288,31 @@ describe('one refused change in the outbox', () => {
     expect(await marksIn('outbox')).toEqual([1, 2]);
     expect(await marksIn('quarantine')).toEqual([]);
   });
+
+  it.each(['outbox', 'quarantine'])('keeps every waiting change when the %s takes no more while they are written anew', async (full) => {
+    const store = await openTab(browserLocks());
+    const [refused, second, third] = await append(store, 1, 2, 3);
+
+    await store.refuseOne(refused, 'invalid-update', bytesOf(9));
+
+    const add = IDBObjectStore.prototype.add;
+
+    vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function fail(this: IDBObjectStore, value: unknown, key?: IDBValidKey) {
+      if (this.name === full) {
+        throw new DOMException('quota', 'QuotaExceededError');
+      }
+
+      return add.call(this, value, key);
+    });
+
+    await expect(store.replaceHeld([
+      { operationId: second, moved: bytesOf(12), aside: null },
+      { operationId: third, moved: null, aside: bytesOf(13) },
+    ], 'invalid-update')).rejects.toThrow();
+    vi.restoreAllMocks();
+
+    expect(await marksIn('outbox'), 'a change is in neither place').toEqual([2, 3]);
+    expect(await marksIn('quarantine'), 'a change is in both places').toEqual([1]);
+    expect(await store.oldestPending(), 'a waiting change was sent as it was').toBeNull();
+  });
 });

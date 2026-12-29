@@ -3005,6 +3005,18 @@ describe('UI module — mutants', () => {
       expect(wrapper.getAttribute('dir')).toBe('rtl');
     });
 
+    // Chrome styles every block again on a dir write, even an unchanged one.
+    it('does not write dir again when the direction stays', () => {
+      const { ui, wrapper } = createMadeUI();
+      const write = vi.spyOn(wrapper, 'setAttribute');
+
+      ui.setDirection('ltr');
+      expect(write.mock.calls.filter(([name]) => name === 'dir')).toEqual([]);
+
+      ui.setDirection('rtl');
+      expect(write.mock.calls.filter(([name]) => name === 'dir')).toEqual([['dir', 'rtl']]);
+    });
+
     // The toolbar sits inside block holders, under a block's own dir.
     it('tells the block toolbar to re-read the editor direction', () => {
       const { ui, blok } = createMadeUI();

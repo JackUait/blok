@@ -573,7 +573,10 @@ export class UI extends Module<UINodes> {
     }
 
     this.nodes.wrapper.classList.toggle('[direction:rtl]', isRtl);
-    this.nodes.wrapper.setAttribute('dir', direction);
+    // Chrome styles every block again on a dir write, even an unchanged one.
+    if (flipped) {
+      this.nodes.wrapper.setAttribute('dir', direction);
+    }
     // The content column mirrors, so the cached rect is on the old side.
     this.contentRectCache = null;
 

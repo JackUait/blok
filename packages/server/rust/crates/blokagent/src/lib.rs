@@ -17,6 +17,7 @@ mod executor;
 mod kept_documents;
 mod pageaction;
 mod pagecreate;
+mod placed_blocks;
 mod room;
 mod roomhistory;
 mod roomreplay;
@@ -59,6 +60,8 @@ mod kept_documents_test;
 mod normalize_test;
 #[cfg(test)]
 mod parity_test;
+#[cfg(test)]
+mod placed_blocks_test;
 #[cfg(test)]
 mod room_fuzz_test;
 #[cfg(test)]

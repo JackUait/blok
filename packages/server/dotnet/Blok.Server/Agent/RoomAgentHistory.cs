@@ -220,9 +220,19 @@ internal sealed class RoomAgentHistory(TimeProvider time)
       }
     }
 
+    var byId = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+
+    foreach (var block in Blocks(export))
+    {
+      if (IdOf(block) is { } id)
+      {
+        byId.TryAdd(id, block);
+      }
+    }
+
     foreach (var id in ids.Order(StringComparer.Ordinal))
     {
-      var block = Blocks(export).FirstOrDefault(entry => IdOf(entry) == id);
+      var block = byId.GetValueOrDefault(id);
 
       blocks[id] = block is null
           ? null
@@ -336,8 +346,8 @@ internal sealed class RoomAgentHistory(TimeProvider time)
   internal static (JsonArray Blocks, CollabPageMaps Maps) Restore(
       JsonObject export, CollabPageMaps maps, Step step, JsonObject wanted, IReadOnlyDictionary<string, object?> page)
   {
-    var target = Blocks(export).Where(block => IdOf(block) is not { } id || !step.Ids.Contains(id))
-        .Select(block => (JsonObject)block.DeepClone()).ToList();
+    var target = new PlacedBlocks(Blocks(export).Where(block => IdOf(block) is not { } id || !step.Ids.Contains(id))
+        .Select(block => (JsonObject)block.DeepClone()));
     var entries = wanted["blocks"] as JsonObject ?? [];
 
     foreach (var id in (wanted["order"] as JsonArray ?? []).Select(node => node?.GetValue<string>()).OfType<string>())
@@ -347,18 +357,7 @@ internal sealed class RoomAgentHistory(TimeProvider time)
         continue;
       }
 
-      var parent = block["parent"]?.GetValue<string>();
-      var after = entry["after"]?.GetValue<string>();
-      var at = after is null ? -1 : target.FindIndex(other => IdOf(other) == after);
-
-      if (at < 0)
-      {
-        var first = target.FindIndex(other => other["parent"]?.GetValue<string>() == parent);
-
-        at = first < 0 ? target.Count - 1 : first - 1;
-      }
-
-      target.Insert(at + 1, block);
+      target.Put(block, entry["after"]?.GetValue<string>());
     }
 
     var restored = maps.Maps.ToDictionary(
@@ -384,7 +383,7 @@ internal sealed class RoomAgentHistory(TimeProvider time)
       restored[name] = map;
     }
 
-    return (new JsonArray([.. target]), new CollabPageMaps(restored));
+    return (new JsonArray([.. target.InOrder]), new CollabPageMaps(restored));
   }
 
   /// <summary>
@@ -423,7 +422,7 @@ internal sealed class RoomAgentHistory(TimeProvider time)
   private static IEnumerable<JsonObject> Blocks(JsonObject export) =>
       (export["blocks"] as JsonArray ?? []).OfType<JsonObject>();
 
-  private static string? IdOf(JsonObject block) => block["id"] is JsonValue id && id.TryGetValue<string>(out var text) ? text : null;
+  internal static string? IdOf(JsonObject block) => block["id"] is JsonValue id && id.TryGetValue<string>(out var text) ? text : null;
 
   /// <summary>Each block's previous sibling, by parent link and document order.</summary>
   private static Dictionary<string, string?> Slots(JsonObject export)

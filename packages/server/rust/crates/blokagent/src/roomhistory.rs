@@ -14,6 +14,7 @@ use blok_jsjson::{Object, Str, Value};
 use blok_yjs::Out;
 
 use crate::errors::Error;
+use crate::placed_blocks::PlacedBlocks;
 use crate::session::{MAX_CHARS, MAX_STEPS};
 use crate::types::Actor;
 
@@ -292,7 +293,7 @@ fn page_key(name: &str, key: &Str) -> Str {
     Str(units)
 }
 
-fn s(text: &str) -> Str {
+pub(crate) fn s(text: &str) -> Str {
     Str::from(text)
 }
 
@@ -313,9 +314,15 @@ pub(crate) fn project(
             order.push(Value::String(id.clone()));
         }
     }
+    let mut by_id: HashMap<&Str, &Object> = HashMap::with_capacity(exported.len());
+    for block in &exported {
+        if let Some(id) = id_of_block(block) {
+            by_id.entry(id).or_insert(block);
+        }
+    }
     let mut blocks = Object::new();
     for id in ids {
-        let Some(found) = exported.iter().find(|block| id_of_block(block) == Some(id)) else {
+        let Some(found) = by_id.get(id) else {
             blocks.set(id.clone(), Value::Null);
             continue;
         };
@@ -584,11 +591,11 @@ pub(crate) fn restore_target(
     wanted: Option<&Object>,
     page: &HashMap<Str, Out>,
 ) -> Result<(Vec<Value>, Vec<PageMap>), Error> {
-    let mut target: Vec<Object> = export_blocks(Some(export))
+    let kept = export_blocks(Some(export))
         .into_iter()
         .filter(|block| !id_of_block(block).is_some_and(|id| step.ids.contains(id)))
-        .cloned()
-        .collect();
+        .cloned();
+    let mut target = PlacedBlocks::new(kept)?;
     let entries = blocks_object(wanted);
     let order = match wanted.and_then(|w| w.get(&s("order"))) {
         Some(Value::Array(order)) => order.as_slice(),
@@ -607,28 +614,8 @@ pub(crate) fn restore_target(
         let Some(Value::Object(block)) = entry.get(&s("block")) else {
             continue;
         };
-        let block = block.clone();
-        let parent = net_string(block.get(&s("parent")))?;
         let after = net_string(entry.get(&s("after")))?;
-        let mut at: isize = -1;
-        if let Some(after) = &after {
-            at = index_of(&target, |other| id_of_block(other) == Some(after));
-        }
-        if at < 0 {
-            let mut first = -1;
-            for (i, other) in target.iter().enumerate() {
-                if net_string(other.get(&s("parent")))? == parent {
-                    first = i as isize;
-                    break;
-                }
-            }
-            at = if first < 0 {
-                target.len() as isize - 1
-            } else {
-                first - 1
-            };
-        }
-        target.insert((at + 1) as usize, block);
+        target.put(block.clone(), after.as_ref())?;
     }
 
     let mut restored: Vec<PageMap> = maps.to_vec();
@@ -658,11 +645,14 @@ pub(crate) fn restore_target(
             (None, None) => {}
         }
     }
-    Ok((target.into_iter().map(Value::Object).collect(), restored))
-}
-
-fn index_of(list: &[Object], matches: impl Fn(&Object) -> bool) -> isize {
-    list.iter().position(matches).map_or(-1, |at| at as isize)
+    Ok((
+        target
+            .into_blocks()
+            .into_iter()
+            .map(Value::Object)
+            .collect(),
+        restored,
+    ))
 }
 
 /// The edit stamps the wanted blocks had, as ops after the restore: the
@@ -727,7 +717,7 @@ pub(crate) fn export_blocks(export: Option<&Object>) -> Vec<&Object> {
     }
 }
 
-fn id_of_block(block: &Object) -> Option<&Str> {
+pub(crate) fn id_of_block(block: &Object) -> Option<&Str> {
     try_text(block.get(&s("id")))
 }
 

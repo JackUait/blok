@@ -298,15 +298,10 @@ func project(export *jsjson.Object, maps pageMaps, ids, keys map[string]bool) (*
 			order = append(order, jsjson.FromString(id))
 		}
 	}
+	byID := firstByID(exported)
 	blocks := &jsjson.Object{}
 	for _, id := range sortedKeys(ids) {
-		var found *jsjson.Object
-		for _, block := range exported {
-			if other, ok := idOfBlock(block); ok && other == id {
-				found = block
-				break
-			}
-		}
+		found := byID[id]
 		if found == nil {
 			blocks.Set(jsjson.FromString(id), nil)
 			continue
@@ -658,6 +653,10 @@ func restoreTarget(export *jsjson.Object, maps pageMaps, step *roomStep, wanted 
 		}
 		target = append(target, deepCopy(block).(*jsjson.Object))
 	}
+	placed, err := newPlacedBlocks(target)
+	if err != nil {
+		return nil, nil, err
+	}
 	entriesValue, _ := wanted.Get(jsjson.FromString("blocks"))
 	entries, _ := entriesValue.(*jsjson.Object)
 	orderValue, _ := wanted.Get(jsjson.FromString("order"))
@@ -680,44 +679,14 @@ func restoreTarget(export *jsjson.Object, maps pageMaps, step *roomStep, wanted 
 		if !ok {
 			continue
 		}
-		parentValue, present := block.Get(jsjson.FromString("parent"))
-		parent, err := netString(parentValue, present)
-		if err != nil {
-			return nil, nil, err
-		}
 		afterValue, present := entry.Get(jsjson.FromString("after"))
 		after, err := netString(afterValue, present)
 		if err != nil {
 			return nil, nil, err
 		}
-		at := -1
-		if after != nil {
-			at = indexOf(target, func(other *jsjson.Object) bool {
-				id, ok := idOfBlock(other)
-				return ok && id == *after
-			})
+		if err := placed.put(block, after); err != nil {
+			return nil, nil, err
 		}
-		if at < 0 {
-			var findErr error
-			first := indexOf(target, func(other *jsjson.Object) bool {
-				value, present := other.Get(jsjson.FromString("parent"))
-				otherParent, err := netString(value, present)
-				if err != nil {
-					findErr = err
-					return true
-				}
-				return equalOptional(otherParent, parent)
-			})
-			if findErr != nil {
-				return nil, nil, findErr
-			}
-			if first < 0 {
-				at = len(target) - 1
-			} else {
-				at = first - 1
-			}
-		}
-		target = slices.Insert(target, at+1, block)
 	}
 
 	restored := make(pageMaps, 0, len(maps))
@@ -744,27 +713,11 @@ func restoreTarget(export *jsjson.Object, maps pageMaps, step *roomStep, wanted 
 		}
 		restored[at].Entries = list
 	}
-	blocks := make([]any, len(target))
-	for i, block := range target {
-		blocks[i] = block
+	blocks := make([]any, 0, len(placed.nodes))
+	for _, block := range placed.list() {
+		blocks = append(blocks, block)
 	}
 	return blocks, restored, nil
-}
-
-func equalOptional(a, b *string) bool {
-	if a == nil || b == nil {
-		return a == nil && b == nil
-	}
-	return *a == *b
-}
-
-func indexOf(list []*jsjson.Object, match func(*jsjson.Object) bool) int {
-	for i, item := range list {
-		if match(item) {
-			return i
-		}
-	}
-	return -1
 }
 
 // stamps is the edit stamps the wanted blocks had, as ops after the
@@ -840,6 +793,17 @@ func exportBlocks(export *jsjson.Object) []*jsjson.Object {
 func idOfBlock(block *jsjson.Object) (string, bool) {
 	value, _ := block.Get(jsjson.FromString("id"))
 	return tryText(value)
+}
+
+func firstByID(blocks []*jsjson.Object) map[string]*jsjson.Object {
+	first := make(map[string]*jsjson.Object, len(blocks))
+	for _, block := range blocks {
+		id, ok := idOfBlock(block)
+		if _, known := first[id]; ok && !known {
+			first[id] = block
+		}
+	}
+	return first
 }
 
 // slotsOf is each block's previous sibling, by parent link and doc order.

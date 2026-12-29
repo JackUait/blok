@@ -2504,7 +2504,7 @@ export class UndoHistory {
     const insertions = item?.insertions;
     // As insertions, yjs deletes the live ones in this same replay, so the opposite step
     // brings them back, and lets the deleted ones not stand in the way of what it brings back.
-    const joined = item === undefined ? [] : [...this.pageKeysToEmpty(item), ...this.forgottenBlocksOver(item)];
+    const joined = item === undefined ? [] : [...this.pageKeysToEmpty(item), ...this.inTheWayOf(item)];
 
     if (item !== undefined && joined.length > 0) {
       item.insertions = Y.mergeDeleteSets([item.insertions, deleteSetOf(joined)]);
@@ -4124,8 +4124,8 @@ export class UndoHistory {
     const { scope, undoStack, redoStack } = this.undoManager;
     const inScope = (item: Y.Item): boolean =>
       scope.some((type) => (type as unknown) === doc || Y.isParentOf(type as Y.AbstractType<unknown>, item));
-    const forgotten = deleteSetOf(this.forgottenBlocksOver(stackItem));
-    const deletedByStacks = (id: Y.ID): boolean => Y.isDeleted(forgotten, id) ||
+    const inTheWay = deleteSetOf(this.inTheWayOf(stackItem));
+    const deletedByStacks = (id: Y.ID): boolean => Y.isDeleted(inTheWay, id) ||
       [...undoStack, ...redoStack].some((other) => Y.isDeleted(other.deletions, id));
     // yjs gives up on a map key another client wrote after this item, unless
     // that write is one undo/redo would remove anyway.
@@ -4182,13 +4182,18 @@ export class UndoHistory {
   }
 
   /**
-   * Deleted blocks of this editor that sit over the ones `stackItem` brings
-   * back, under the same ids. A paste after a cut makes them. Once that paste
-   * is undone and a new action drops its redo step, no stack names them, and
-   * yjs takes them for another client's write and leaves the cut blocks out.
+   * Deleted items yjs would take for another client's write, and so leave out
+   * what `stackItem` brings back under the same key:
+   *
+   * - blocks of this editor under the same ids. A paste after a cut makes them.
+   *   Once that paste is undone and a new action drops its redo step, no stack
+   *   names them;
+   * - values anyone wrote into a block after this step deleted it. They are gone
+   *   with the block, so without the old value the key would stay empty. A
+   *   parent that is live, or back already, keeps the newer value.
    * @param stackItem - the undo or redo stack item about to be replayed
    */
-  private forgottenBlocksOver(stackItem: StackItem): Y.Item[] {
+  private inTheWayOf(stackItem: StackItem): Y.Item[] {
     const blocks = this.blocksScope;
     const doc = blocks?.doc ?? null;
 
@@ -4200,13 +4205,19 @@ export class UndoHistory {
 
     doc.transact((transaction) => {
       Y.iterateDeletedStructs(transaction, stackItem.deletions, (struct) => {
-        if (!(struct instanceof Y.Item) || struct.parent !== blocks) {
+        if (!(struct instanceof Y.Item) || struct.parentSub === null || struct.right === null) {
+          return;
+        }
+        const isBlock = struct.parent === blocks;
+        const parentItem = struct.parent instanceof Y.AbstractType ? struct.parent._item : null;
+
+        if (!isBlock && (parentItem === null || !parentItem.deleted || parentItem.redone !== null)) {
           return;
         }
         const cursor: { item: Y.Item | null } = { item: struct.right };
 
         while (cursor.item !== null) {
-          if (cursor.item.deleted && cursor.item.redone === null && cursor.item.id.client === doc.clientID) {
+          if (cursor.item.deleted && cursor.item.redone === null && (!isBlock || cursor.item.id.client === doc.clientID)) {
             found.push(cursor.item);
           }
           cursor.item = cursor.item.right;

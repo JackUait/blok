@@ -46,7 +46,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.4.0",
-    "ws": "8.23.1"
+    "@modelcontextprotocol/server": "2.6.0",
+    "ws": "8.23.4"
   }
 }
